@@ -1,28 +1,52 @@
 import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+
+// clean Vite app main div
+const app = document.getElementById("app") ?? document.body;
+app.innerHTML = "";
+
+const cameraFov = 75;
+const cameraAspect = 2;
+const cameraNear = 0.1;
+const cameraFar = 100;
+const camera = new THREE.PerspectiveCamera(
+  cameraFov,
+  cameraAspect,
+  cameraNear,
+  cameraFar,
+);
+camera.position.set(5, 5, 5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(window.devicePixelRatio);
+app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(
-  75,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  1000,
-);
+scene.background = new THREE.Color(0x1a1d24);
 
-const renderer = new THREE.WebGLRenderer();
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setAnimationLoop(animate);
-document.body.appendChild(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 0);
+controls.enableDamping = true;
+
+const grid = new THREE.GridHelper(20, 20, 0x555555, 0x3333333);
+scene.add(grid);
 
 const geometry = new THREE.BoxGeometry(1, 1, 1);
 const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
 const cube = new THREE.Mesh(geometry, material);
 scene.add(cube);
 
-camera.position.z = 5;
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
 
-function animate(time: number) {
+renderer.setAnimationLoop((time: number) => {
   cube.rotation.x = time / 2000;
   cube.rotation.y = time / 1000;
 
+  controls.update();
   renderer.render(scene, camera);
-}
+});
