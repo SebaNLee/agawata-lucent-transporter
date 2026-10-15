@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { getTechnicalView } from "./materials/technicalView.js";
 
 // clean Vite app main div
 const app = document.getElementById("app") ?? document.body;
@@ -32,10 +33,21 @@ controls.enableDamping = true;
 const grid = new THREE.GridHelper(20, 20, 0x555555, 0x3333333);
 scene.add(grid);
 
-const geometry = new THREE.BoxGeometry(1, 1, 1);
-const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
-const cube = new THREE.Mesh(geometry, material);
+const cube = new THREE.Mesh(
+  new THREE.BoxGeometry(1, 1, 1),
+  new THREE.MeshBasicMaterial({ color: 0x00ff00 }),
+);
+cube.position.set(0, 0, 0);
 scene.add(cube);
+getTechnicalView(cube).apply(); // TODO test
+
+const sphere = new THREE.Mesh(
+  new THREE.SphereGeometry(0.5),
+  new THREE.MeshBasicMaterial({ color: 0x00ff00 }),
+);
+sphere.position.set(2, 1, 0);
+scene.add(sphere);
+getTechnicalView(sphere).apply(); // TODO test
 
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
