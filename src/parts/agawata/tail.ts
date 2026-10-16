@@ -145,7 +145,7 @@ export function buildTail(): THREE.Group {
   g.add(exhaustCap);
 
   // tip flaps
-  const addFin = (s: 1 | -1, pos: [number, number, number], ry: number, antenna = true): void => {
+  const addFin = (pos: [number, number, number], ry: number, antenna = true): void => {
     const finGroup = new THREE.Group();
     finGroup.position.set(...pos);
     finGroup.rotation.y = ry;
@@ -169,9 +169,9 @@ export function buildTail(): THREE.Group {
       finGroup.add(antenna);
     }
   };
-  addFin(-1, [-0.45, 2.5, -4.75], (Math.PI * 2) / 7, false);
-  addFin(-1, [-0.2, 2.5, -4.85], (Math.PI * 1) / 6, true);
-  addFin(1, [0.4, 2.5, -4.75], (-Math.PI * 1) / 5, false);
+  addFin([-0.45, 2.5, -4.75], (Math.PI * 2) / 7, false);
+  addFin([-0.2, 2.5, -4.85], (Math.PI * 1) / 6, true);
+  addFin([0.4, 2.5, -4.75], (-Math.PI * 1) / 5, false);
 
   return g;
 }
