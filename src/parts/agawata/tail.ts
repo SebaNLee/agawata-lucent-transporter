@@ -1,6 +1,13 @@
 import * as THREE from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
-import { hullWhite } from "../agawata.js";
+import {
+  bodyBellyDark,
+  bodyWhitePrimary,
+  engineDuctPrimary,
+  engineDuctSecondary,
+  engineIntakeBlack,
+  engineMetalSecondary,
+} from "../agawata.js";
 
 export function buildTail(): THREE.Group {
   const g = new THREE.Group();
@@ -24,12 +31,12 @@ export function buildTail(): THREE.Group {
   const T23 = [0, 2.3];
   const boomRing1 = [T20, T21, T22, T23, [-T22[0], T22[1]], [-T21[0], T21[1]]];
   const boomGeo = new ConvexGeometry([...toV3(boomRing0, -0.35), ...toV3(boomRing1, -4.2)]);
-  const boomMesh = new THREE.Mesh(boomGeo, hullWhite);
+  const boomMesh = new THREE.Mesh(boomGeo, bodyWhitePrimary);
   g.add(boomMesh);
 
   // tail tip
   const tailTipGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.6, 24, 1, false, Math.PI / 2, Math.PI);
-  const tailTipMesh = new THREE.Mesh(tailTipGeo, hullWhite);
+  const tailTipMesh = new THREE.Mesh(tailTipGeo, bodyWhitePrimary);
   tailTipMesh.position.set(0, 2.6, -4.2);
   g.add(tailTipMesh);
 
@@ -60,14 +67,111 @@ export function buildTail(): THREE.Group {
     ...toV3(roofRing2, -3.4),
     ...toV3(roofRing3, -4.2),
   ]);
-  const roofMesh = new THREE.Mesh(roofGeo, hullWhite);
+  const roofMesh = new THREE.Mesh(roofGeo, bodyWhitePrimary);
   g.add(roofMesh);
 
   // roof tip
   const roofTipGeo = new THREE.CylinderGeometry(0.4, 0.5, 0.1, 24, 1, false, Math.PI / 2, Math.PI);
-  const roofTipMesh = new THREE.Mesh(roofTipGeo, hullWhite);
+  const roofTipMesh = new THREE.Mesh(roofTipGeo, bodyWhitePrimary);
   roofTipMesh.position.set(0, 2.95, -4.2);
   g.add(roofTipMesh);
+
+  // dog-tag top antenna
+  const TAG_W = 0.252;
+  const TAG_L = 0.6;
+  const TAG_H = 0.1;
+  const tagShape = new THREE.Shape();
+  tagShape.moveTo(-TAG_W, 0);
+  tagShape.lineTo(-TAG_W, TAG_L);
+  tagShape.absarc(0, TAG_L, TAG_W, Math.PI, 0, true);
+  tagShape.lineTo(TAG_W, 0);
+  tagShape.absarc(0, 0, TAG_W, 0, Math.PI, true);
+  tagShape.closePath();
+  const tagGeo = new THREE.ExtrudeGeometry(tagShape, {
+    depth: TAG_H,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.02,
+    bevelSegments: 1,
+  });
+  tagGeo.rotateX(-Math.PI / 2);
+  const tagMesh = new THREE.Mesh(tagGeo, bodyWhitePrimary);
+  tagMesh.position.set(0, 2.95, -3.1);
+  g.add(tagMesh);
+
+  // dog-tag antennas and decor
+  const TAG_TOP = 3.07;
+  const antenna = (x: number, z: number, h: number): void => {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.05, 12), engineDuctSecondary);
+    base.position.set(x, TAG_TOP + 0.06, z);
+    g.add(base);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, h, 10), engineMetalSecondary);
+    pole.position.set(x, TAG_TOP + 0.05 + h / 2, z);
+    g.add(pole);
+  };
+  antenna(-0.13, -3, 0.3);
+  antenna(-0.11, -3.1, 0.4);
+  const flapShape = new THREE.Shape();
+  flapShape.moveTo(-3.42, 3.07);
+  flapShape.lineTo(-3.56, 3.07);
+  flapShape.lineTo(-3.52, 3.2);
+  flapShape.lineTo(-3.46, 3.2);
+  flapShape.closePath();
+  const flapGeo = new THREE.ExtrudeGeometry(flapShape, { depth: 0.03, bevelEnabled: false });
+  flapGeo.rotateY(-Math.PI / 2);
+  const flap = new THREE.Mesh(flapGeo, engineDuctPrimary);
+  flap.position.set(0.15, 0, 0.3);
+  g.add(flap);
+
+  // vertical exhaust
+  const exhaustGeo = new THREE.LatheGeometry(
+    [
+      new THREE.Vector2(0, 0),
+      new THREE.Vector2(0.12, 0.0),
+      new THREE.Vector2(0.12, 0.18),
+      new THREE.Vector2(0.1, 0.18),
+      new THREE.Vector2(0.1, 0.21),
+      new THREE.Vector2(0.12, 0.21),
+      new THREE.Vector2(0.12, 0.25),
+      new THREE.Vector2(0, 0.25),
+    ],
+    24,
+  );
+  const exhaust = new THREE.Mesh(exhaustGeo, engineMetalSecondary);
+  exhaust.position.set(0.2, 2.9, -4.55);
+  g.add(exhaust);
+  const exhaustCap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.04, 20), engineIntakeBlack);
+  exhaustCap.position.set(0.2, 3.17, -4.55);
+  g.add(exhaustCap);
+
+  // tip flaps
+  const addFin = (s: 1 | -1, pos: [number, number, number], ry: number, antenna = true): void => {
+    const finGroup = new THREE.Group();
+    finGroup.position.set(...pos);
+    finGroup.rotation.y = ry;
+    g.add(finGroup);
+    const finShape = new THREE.Shape();
+    finShape.moveTo(-0.19, 0.19);
+    finShape.lineTo(0.19, 0.19);
+    finShape.lineTo(0.19, -0.19);
+    finShape.closePath();
+    const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.05, bevelEnabled: false });
+    finGeo.rotateY(-Math.PI / 2);
+    finGeo.translate(0.025, 0, 0);
+    const fin = new THREE.Mesh(finGeo, bodyBellyDark);
+    finGroup.add(fin);
+    const mastBase = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.1, 12), engineDuctSecondary);
+    mastBase.position.set(0, 0.15, -0.15);
+    finGroup.add(mastBase);
+    if (antenna) {
+      const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 8), engineMetalSecondary);
+      antenna.position.set(0, 0.35, -0.15);
+      finGroup.add(antenna);
+    }
+  };
+  addFin(-1, [-0.45, 2.5, -4.75], (Math.PI * 2) / 7, false);
+  addFin(-1, [-0.2, 2.5, -4.85], (Math.PI * 1) / 6, true);
+  addFin(1, [0.4, 2.5, -4.75], (-Math.PI * 1) / 5, false);
 
   return g;
 }
