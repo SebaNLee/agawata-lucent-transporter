@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { canopyMat, hullWhite } from "../agawata.js";
+import { glassCanopyPrimary, bodyWhitePrimary } from "../agawata.js";
 
 /**
  * Silueta frontal del visor (técnica "P maciza": contorno cerrado sin
@@ -40,7 +40,7 @@ export function buildCockpit(): THREE.Group {
     bevelSize: 0.03,
     bevelSegments: 1,
   });
-  const glass = new THREE.Mesh(glassGeo, canopyMat);
+  const glass = new THREE.Mesh(glassGeo, glassCanopyPrimary);
   glass.position.set(0, 0, 2.6);
   g.add(glass);
 
@@ -52,7 +52,7 @@ export function buildCockpit(): THREE.Group {
   });
   frameGeo.scale(1.1, 1.1, 1);
   frameGeo.translate(0, 1.9 * (1 - 1.1), 0);
-  const frame = new THREE.Mesh(frameGeo, hullWhite);
+  const frame = new THREE.Mesh(frameGeo, bodyWhitePrimary);
   frame.position.set(0, 0, 3.3);
   g.add(frame);
 
