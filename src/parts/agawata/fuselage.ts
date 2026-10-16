@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { bellyDark, engineMetal, hullWhite } from "../agawata.js";
+import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
+import { bellyDark, hullWhite } from "../agawata.js";
 
 /**
  * Casco por secciones: rectángulos en XY (ancho × alto) apilados a lo largo
@@ -9,43 +10,91 @@ export function buildFuselage(): THREE.Group {
   const g = new THREE.Group();
   g.name = "fuselage";
 
-  // Base ancha de popa: 4.4 × 1.5, z -3.6…-1.5.
-  const base = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.5, 2.2), hullWhite);
-  base.position.set(0, 1.85, -2.55);
-  g.add(base);
+  const NOSE_LEN = 1.6;
+  const NOSE_MID_LEN = 1.1;
+  const FRONT_LEN = 1.9;
+  const BACK_LEN = 1.9;
+  const TAIL_LEN = 2.2;
 
-  // Cuerpo medio: 3.6 × 1.7, z -1.6…1.9.
-  const body = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.7, 3.6), hullWhite);
-  body.position.set(0, 1.95, 0.15);
-  g.add(body);
-
-  // Estrechamiento a proa: 2.6 × 1.4, z 1.8…3.7.
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.4, 2.0), hullWhite);
-  nose.position.set(0, 1.8, 2.75);
-  g.add(nose);
-
-  // Corona superior: 2.2 × 0.5, z -1.6…1.5.
-  const crown = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 3.2), hullWhite);
-  crown.position.set(0, 3.0, -0.05);
-  g.add(crown);
-
-  // Tapa: 1.2 × 0.35, z -1.0…0.5.
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.35, 1.6), hullWhite);
-  cap.position.set(0, 3.4, -0.25);
-  g.add(cap);
-
-  // Mástil sobre la tapa.
-  const mast = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.04, 0.04, 0.8, 8),
-    engineMetal,
+  // TODO check
+  // Ancla absoluta: mitad delantera del cuerpo medio (3.6 × 1.7).
+  const frontMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(3.6, 1.7, FRONT_LEN),
+    hullWhite,
   );
-  mast.position.set(0, 3.9, -0.2);
-  g.add(mast);
+  frontMesh.position.set(0, 1.95, 1.0);
+  g.add(frontMesh);
 
-  // Quilla oscura baja: 2.0 × 0.5, z -1.6…1.8.
-  const keel = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.5, 3.5), bellyDark);
-  keel.position.set(0, 0.95, 0.1);
-  g.add(keel);
+  const B0 = [0, 1.3];
+  const B1 = [0.7, 1.3];
+  const B2 = [1.2, 1.1];
+  const B3 = [1.1, -1.2];
+  const B4 = [0, -1.2];
+  const noseBackLayer = [
+    B0,
+    B1,
+    B2,
+    B3,
+    B4,
+    [-B3[0], B3[1]],
+    [-B2[0], B2[1]],
+    [-B1[0], B1[1]],
+  ];
+  const M0 = [0, 1.1];
+  const M1 = [0.7, 1.1];
+  const M2 = [1.3, 0.7];
+  const M3 = [0.9, -1.2];
+  const M4 = [0, -1.2];
+  const noseMidLayer = [
+    M0,
+    M1,
+    M2,
+    M3,
+    M4,
+    [-M3[0], M3[1]],
+    [-M2[0], M2[1]],
+    [-M1[0], M1[1]],
+  ];
+  const T0 = [0, 0.3];
+  const T1 = [0.8, 0.3];
+  const noseTipLayer = [T0, T1, [-T1[0], T1[1]]];
+  const toV3 = (pts: Array<Array<number>>, z: number): Array<THREE.Vector3> =>
+    pts.map(([x, y]) => new THREE.Vector3(x, y, z));
+  const noseGeo = new ConvexGeometry([
+    ...toV3(noseBackLayer, 0),
+    ...toV3(noseMidLayer, NOSE_MID_LEN),
+    ...toV3(noseTipLayer, NOSE_LEN),
+  ]);
+  const noseMesh = new THREE.Mesh(noseGeo, hullWhite);
+  noseMesh.position.set(0, -0.15, FRONT_LEN / 2);
+  frontMesh.add(noseMesh);
+
+  // TODO check
+  // Mitad trasera del cuerpo medio (3.6 × 1.7): hija de frontMesh, hacia -Z.
+  const backMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(3.6, 1.7, BACK_LEN),
+    hullWhite,
+  );
+  backMesh.position.set(0, 0, -(FRONT_LEN / 2 + BACK_LEN / 2));
+  frontMesh.add(backMesh);
+
+  // TODO check
+  // Base ancha de popa (4.4 × 1.5): hija de backMesh, hacia -Z.
+  const tailMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(4.4, 1.5, TAIL_LEN),
+    hullWhite,
+  );
+  tailMesh.position.set(0, -0.1, -(BACK_LEN / 2 + TAIL_LEN / 2));
+  backMesh.add(tailMesh);
+
+  // TODO modularizar tren de aterrizaje
+  // Quilla oscura baja (2.0 × 0.5): hija de frontMesh, debajo.
+  const keelMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(2.0, 0.5, 3.5),
+    bellyDark,
+  );
+  keelMesh.position.set(0, -1.0, -0.9);
+  frontMesh.add(keelMesh);
 
   return g;
 }
