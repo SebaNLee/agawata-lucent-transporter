@@ -12,7 +12,7 @@ const cameraAspect = 2;
 const cameraNear = 0.1;
 const cameraFar = 100;
 const camera = new THREE.PerspectiveCamera(cameraFov, cameraAspect, cameraNear, cameraFar);
-camera.position.set(-5, 2, 7);
+camera.position.set(3, 6, -4); // TODO debug values
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -39,19 +39,12 @@ scene.add(grid);
 const axes = new THREE.AxesHelper(8);
 scene.add(axes);
 
-// Testigos previos, a un costado.
-const cube = new THREE.Mesh(
-  new THREE.BoxGeometry(1, 1, 1),
-  new THREE.MeshBasicMaterial({ color: 0x00ff00 }),
-);
+const cube = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
 cube.position.set(-6, 0, 6);
 scene.add(cube);
 getTechnicalView(cube).apply(); // TODO test
 
-const sphere = new THREE.Mesh(
-  new THREE.SphereGeometry(0.5),
-  new THREE.MeshBasicMaterial({ color: 0x00ff00 }),
-);
+const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.5), new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
 sphere.position.set(-5, 0, 5);
 scene.add(sphere);
 getTechnicalView(sphere).apply(); // TODO test
