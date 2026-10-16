@@ -10,18 +10,12 @@ export function buildSponson(side: 1 | -1): THREE.Group {
   const y = 1.35;
 
   // Pod caja a todo lo largo, pegado al casco.
-  const pod = new THREE.Mesh(
-    new RoundedBoxGeometry(1.35, 1.35, 5.4, 3, 0.18),
-    hullWhite,
-  );
+  const pod = new THREE.Mesh(new RoundedBoxGeometry(1.35, 1.35, 5.4, 3, 0.18), hullWhite);
   pod.position.set(x, y, -0.2);
   g.add(pod);
 
   // Toma frontal: labio + fondo oscuro.
-  const lip = new THREE.Mesh(
-    new THREE.TorusGeometry(0.55, 0.12, 12, 28),
-    engineMetal,
-  );
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 12, 28), engineMetal);
   lip.position.set(x, y, 2.52);
   g.add(lip);
   const intake = new THREE.Mesh(new THREE.CircleGeometry(0.55, 28), intakeCap);

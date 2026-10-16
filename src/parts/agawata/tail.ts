@@ -8,10 +8,7 @@ export function buildTail(): THREE.Group {
   g.name = "keel-tail";
 
   // Bloque de propulsión de popa.
-  const propBlock = new THREE.Mesh(
-    new RoundedBoxGeometry(2.0, 0.9, 0.8, 2, 0.1),
-    hullGrey,
-  );
+  const propBlock = new THREE.Mesh(new RoundedBoxGeometry(2.0, 0.9, 0.8, 2, 0.1), hullGrey);
   propBlock.position.set(0, 0.9, -3.4);
   g.add(propBlock);
 
@@ -29,10 +26,7 @@ export function buildTail(): THREE.Group {
   }
 
   // Espejo de popa: tapa plana del ancho del casco.
-  const stern = new THREE.Mesh(
-    new RoundedBoxGeometry(3.9, 1.3, 0.35, 2, 0.08),
-    hullWhite,
-  );
+  const stern = new THREE.Mesh(new RoundedBoxGeometry(3.9, 1.3, 0.35, 2, 0.08), hullWhite);
   stern.position.set(0, 1.75, -3.6);
   g.add(stern);
 

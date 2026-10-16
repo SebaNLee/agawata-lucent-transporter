@@ -43,18 +43,12 @@ export function buildRotor(side: 1 | -1): THREE.Group {
   const hubRing = new THREE.Mesh(hubRingGeo, engineMetal);
   hubRing.position.set(cx, cy - 0.1, cz);
   g.add(hubRing);
-  const hub = new THREE.Mesh(
-    new THREE.SphereGeometry(0.28, 16, 12),
-    engineMetal,
-  );
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), engineMetal);
   hub.position.set(cx, cy - 0.1, cz);
   g.add(hub);
 
   // Pilón macizo ala→conducto (solapa con ambos, sin patas finas).
-  const pylon = new THREE.Mesh(
-    new RoundedBoxGeometry(1.0, 0.9, 2.4, 2, 0.1),
-    hullGrey,
-  );
+  const pylon = new THREE.Mesh(new RoundedBoxGeometry(1.0, 0.9, 2.4, 2, 0.1), hullGrey);
   pylon.position.set(cx, 2.35, cz);
   g.add(pylon);
   return g;

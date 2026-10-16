@@ -11,12 +11,7 @@ const cameraFov = 75;
 const cameraAspect = 2;
 const cameraNear = 0.1;
 const cameraFar = 100;
-const camera = new THREE.PerspectiveCamera(
-  cameraFov,
-  cameraAspect,
-  cameraNear,
-  cameraFar,
-);
+const camera = new THREE.PerspectiveCamera(cameraFov, cameraAspect, cameraNear, cameraFar);
 camera.position.set(-5, 2, 7);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
