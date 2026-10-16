@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
-import { bellyDark, hullWhite } from "../agawata.js";
+import { hullWhite } from "../agawata.js";
 
 export function buildFuselage(): THREE.Group {
   const g = new THREE.Group();
@@ -94,12 +94,6 @@ export function buildFuselage(): THREE.Group {
   const tailMesh = new THREE.Mesh(tailGeo, hullWhite);
   tailMesh.position.set(0, 0, -(BACK_LEN / 2 + TAIL_LEN / 2));
   backMesh.add(tailMesh);
-
-  // TODO modularizar tren de aterrizaje
-  // Quilla oscura baja (2.0 × 0.5): hija de frontMesh, debajo.
-  const keelMesh = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.5, 3.5), bellyDark);
-  keelMesh.position.set(0, -1.0, -0.9);
-  frontMesh.add(keelMesh);
 
   return g;
 }

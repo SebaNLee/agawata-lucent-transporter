@@ -55,6 +55,7 @@ export const fanGlow = new THREE.MeshStandardMaterial({
 });
 
 import { buildFuselage } from "./agawata/fuselage.js";
+import { buildLanding } from "./agawata/landing.js";
 import { buildCockpit } from "./agawata/cockpit.js";
 import { buildSponson } from "./agawata/sponson.js";
 import { buildWing } from "./agawata/wing.js";
@@ -65,6 +66,7 @@ export function buildAgawata(): THREE.Group {
   const ship = new THREE.Group();
   ship.name = "agawata-lucent-transporter";
   ship.add(buildFuselage());
+  ship.add(buildLanding());
   ship.add(buildCockpit());
   for (const side of [1, -1] as const) {
     ship.add(buildSponson(side));
