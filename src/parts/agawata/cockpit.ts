@@ -182,7 +182,7 @@ export function buildCockpit(): THREE.Group {
     [-0.1, 0.9],
     [0.5, 1],
     [0.9, 1.3],
-    [0.9, 1.75],
+    [0.9, 1.85],
     [-0.1, 2.5],
   ];
   const SIDE_PLATE_MID = [
