@@ -2,7 +2,9 @@ import * as THREE from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import {
   bodyBellyDark,
+  bodyGreyPrimary,
   bodyWhitePrimary,
+  bodyWhiteSecondary,
   engineDuctPrimary,
   engineDuctSecondary,
   engineIntakeBlack,
@@ -15,7 +17,6 @@ export function buildTail(): THREE.Group {
 
   const toV3 = (pts: Array<Array<number>>, z: number): Array<THREE.Vector3> =>
     pts.map(([x, y]) => new THREE.Vector3(x, y, z));
-
   // no main archon point
   // notation: <T tail | R roof><ringNumber><pointNumber>
 
@@ -172,6 +173,73 @@ export function buildTail(): THREE.Group {
   addFin([-0.45, 2.5, -4.75], (Math.PI * 2) / 7, false);
   addFin([-0.2, 2.5, -4.85], (Math.PI * 1) / 6, true);
   addFin([0.4, 2.5, -4.75], (-Math.PI * 1) / 5, false);
+
+  // tail side Y fins
+  const sideFinPointsSlab = (shape: THREE.Shape, yBase: number, t: number): THREE.BufferGeometry => {
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false, curveSegments: 16 });
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, yBase, 0);
+    return geo;
+  };
+  const sideFinRectSlab = (
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    yBase: number,
+    t: number,
+  ): THREE.BufferGeometry =>
+    sideFinPointsSlab(
+      new THREE.Shape([
+        new THREE.Vector2(x0, y0),
+        new THREE.Vector2(x1, y0),
+        new THREE.Vector2(x1, y1),
+        new THREE.Vector2(x0, y1),
+      ]),
+      yBase,
+      t,
+    );
+  const buildFinSide = (): THREE.Group => {
+    const s = new THREE.Group();
+    s.name = "tailFinR";
+
+    s.add(new THREE.Mesh(sideFinRectSlab(0.45, 2.95, 0.95, 3.55, 2.5, 0.0533), bodyGreyPrimary));
+
+    const up = new THREE.Mesh(sideFinRectSlab(0, 2.95, 0.25, 3.55, 0, 0.0533), bodyGreyPrimary);
+    up.position.set(0.95, 2.5, 0);
+    up.rotation.z = 0.69813;
+    s.add(up);
+
+    const upperFin = new THREE.Shape();
+    upperFin.moveTo(0, 2.75);
+    upperFin.lineTo(0.45, 3.25);
+    upperFin.lineTo(0.45, 3.95);
+    upperFin.lineTo(0, 3.75);
+    upperFin.closePath();
+    const upper = new THREE.Mesh(sideFinPointsSlab(upperFin, 0, 0.05), bodyWhiteSecondary);
+    upper.position.set(1.14151, 2.6607, 0);
+    upper.rotation.z = 1.22173;
+    s.add(upper);
+
+    const lowerFin = new THREE.Shape();
+    lowerFin.moveTo(0, 2.75);
+    lowerFin.lineTo(0.7, 3.55);
+    lowerFin.lineTo(0.75, 4.15);
+    lowerFin.lineTo(0, 3.75);
+    lowerFin.closePath();
+    const lower = new THREE.Mesh(sideFinPointsSlab(lowerFin, 0, 0.05), bodyWhiteSecondary);
+    lower.position.set(1.09151, 2.6807, 0);
+    lower.rotation.z = -1.0472;
+    s.add(lower);
+
+    return s;
+  };
+  const finR = buildFinSide();
+  g.add(finR);
+  const finL = finR.clone();
+  finL.name = "tailFinL";
+  finL.scale.x = -1;
+  g.add(finL);
 
   return g;
 }
