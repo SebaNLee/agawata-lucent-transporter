@@ -1,163 +1,217 @@
 import * as THREE from "three";
 import {
   bodyGreyPrimary,
-  bodyGreySecondary,
   engineDuctPrimary,
   engineDuctSecondary,
-  engineMetalPrimary,
   engineMetalSecondary,
   glowFanCyan,
 } from "../agawata.js";
 
-/**
- * Rotor: cada masa continua es una pieza de revolución (LatheGeometry),
- * una por color/material. Los detalles discontinuos se calculan con
- * aritmética radial: ángulo = i * 2π / N.
- * El conjunto fan va en un subgrupo escalado 1/3 (ROTOR_S).
- */
 export function buildRotor(side: 1 | -1): THREE.Group {
   const g = new THREE.Group();
   g.name = side > 0 ? "rotorR" : "rotorL";
   const cx = side * 3.7;
-  // Altura ajustada para apoyar la base del ducto sobre el ala (sin pilón):
-  // ala sup ≈ 2.145 + base local −0.65·0.567 ≈ −0.368.
-  const cy = 2.51;
+  const ROTOR_SCALE = 0.56;
+  const ROTOR_FLAT = 1.5;
+  const cy = 2.145 + (0.65 * ROTOR_SCALE) / ROTOR_FLAT;
   const cz = -1.8;
 
-  // Subgrupo del fan escalado (1/3 original × 1.7): lathes y detalles
-  // radiales se definen en coordenadas locales originales y heredan la escala.
-  // Tilt de 6° morro abajo, mismo eje que el ala (línea paralela a X por
-  // el centro del rotor): el conjunto bascula rígido y la muesca sigue
-  // concéntrica con el ducto.
-  const ROTOR_S = (1 / 3) * 1.7;
   const fan = new THREE.Group();
   fan.name = "fan";
   fan.position.set(cx, cy, cz);
   fan.rotation.x = (6 * Math.PI) / 180;
-  fan.scale.setScalar(ROTOR_S);
+  fan.scale.set(ROTOR_SCALE, ROTOR_SCALE / ROTOR_FLAT, ROTOR_SCALE);
   g.add(fan);
 
-  const makeLathe = (profile: Array<[number, number]>, segments: number, material: THREE.Material): THREE.Mesh => {
+  const makePointsLathe = (
+    profile: Array<[number, number]>,
+    segments: number,
+    material: THREE.Material,
+    target: THREE.Group = fan,
+  ): THREE.Mesh => {
     const pts = profile.map(([r, y]) => new THREE.Vector2(r, y));
     const geo = new THREE.LatheGeometry(pts, segments);
     const mesh = new THREE.Mesh(geo, material);
-    fan.add(mesh);
+    target.add(mesh);
     return mesh;
   };
 
-  // Conducto principal (engineDuctPrimary): sección cerrada en U.
-  // Pared exterior → cresta superior → pared interior → base inferior.
-  makeLathe(
+  const makeShapeLathe = (
+    sketch: THREE.Shape,
+    segments: number,
+    material: THREE.Material,
+    hard = false,
+    target: THREE.Group = fan,
+  ): THREE.Mesh => {
+    const pts = sketch.getPoints();
+    const rows = hard ? pts.flatMap((p, i) => (i > 0 && i < pts.length - 1 ? [p, p] : [p])) : pts;
+    const mesh = new THREE.Mesh(new THREE.LatheGeometry(rows, segments), material);
+    target.add(mesh);
+    return mesh;
+  };
+
+  const mirrorProfile = (profile: Array<[number, number]>): Array<[number, number]> =>
+    profile.map(([r, y]): [number, number] => [r, -y]).reverse();
+
+  // outer cover
+  const COVER_TOP_Y = 0.65;
+  const COVER_BOTTOM_Y = -0.65;
+  const coverSketch = new THREE.Shape();
+  coverSketch.moveTo(1.2, COVER_BOTTOM_Y);
+  coverSketch.lineTo(1.3, COVER_BOTTOM_Y);
+  coverSketch.lineTo(1.45, -0.5);
+  coverSketch.lineTo(1.45, 0.5);
+  coverSketch.lineTo(1.3, COVER_TOP_Y);
+  coverSketch.lineTo(1.2, COVER_TOP_Y);
+  coverSketch.closePath();
+  makeShapeLathe(coverSketch, 48, engineDuctPrimary, true);
+
+  // outer blue ring
+  makePointsLathe(
     [
-      [1.6, -0.52],
-      [1.68, -0.3],
-      [1.72, 0.0],
-      [1.72, 0.28],
-      [1.68, 0.5],
-      [1.61, 0.58],
-      [1.53, 0.54],
-      [1.47, 0.38],
-      [1.44, 0.0],
-      [1.42, -0.35],
-      [1.48, -0.52],
-      [1.54, -0.56],
-      [1.6, -0.52],
-    ],
-    48,
-    engineDuctPrimary,
-  );
-
-  // Labio superior (engineMetalPrimary): cordón cerrado sobre la cresta.
-  // Elipse centrada en (1.61, 0.58), rx=0.14, ry=0.10.
-  const lipTopProfile: Array<[number, number]> = [];
-  for (let k = 0; k < 10; k++) {
-    const a = (k / 10) * Math.PI * 2;
-    lipTopProfile.push([1.61 + 0.14 * Math.cos(a), 0.58 + 0.1 * Math.sin(a)]);
-  }
-  lipTopProfile.push(lipTopProfile[0]);
-  makeLathe(lipTopProfile, 48, engineMetalPrimary);
-
-  // Labio inferior (bodyGreyPrimary): cordón cerrado en la base.
-  // Elipse centrada en (1.54, -0.56), rx=0.13, ry=0.09.
-  const lipBotProfile: Array<[number, number]> = [];
-  for (let k = 0; k < 10; k++) {
-    const a = (k / 10) * Math.PI * 2;
-    lipBotProfile.push([1.54 + 0.13 * Math.cos(a), -0.56 + 0.09 * Math.sin(a)]);
-  }
-  lipBotProfile.push(lipBotProfile[0]);
-  makeLathe(lipBotProfile, 48, bodyGreyPrimary);
-
-  // Disco del fan (glowFanCyan): lathe casi plano que arranca en el eje.
-  makeLathe(
-    [
-      [0.0, -0.1],
-      [0.6, -0.08],
-      [1.0, -0.09],
-      [1.3, -0.11],
-      [1.42, -0.12],
+      [1.43, -0.03],
+      [1.47, -0.03],
+      [1.47, 0.03],
+      [1.43, 0.03],
+      [1.43, -0.03],
     ],
     48,
     glowFanCyan,
   );
 
-  // Buje central (engineMetalSecondary): sólido cerrado con brida-anillo integrada.
-  // Arranca y termina en el eje (r=0) para cerrar el sólido.
-  makeLathe(
-    [
-      [0.0, -0.45],
-      [0.18, -0.4],
-      [0.3, -0.25],
-      [0.34, -0.12],
-      [0.55, -0.08],
-      [0.62, -0.04],
-      [0.6, 0.02],
-      [0.3, 0.02],
-      [0.15, 0.0],
-      [0.0, -0.02],
-    ],
-    32,
-    engineMetalSecondary,
-  );
+  // inner decor
+  const inner = new THREE.Group();
+  inner.name = "rotorInner";
+  fan.add(inner);
 
-  // Detalles discontinuos por aritmética radial.
-  // Convención: BoxGeometry(radial, vertical, tangencial) + rotation.y = -ángulo
-  // alinea el eje X local con la dirección radial (cos a, 0, sin a).
-  const placeRadial = (mesh: THREE.Mesh, angle: number, radius: number, yLocal: number): void => {
-    mesh.position.set(Math.cos(angle) * radius, yLocal, Math.sin(angle) * radius);
+  // inner floor
+  const FLOOR: Array<[number, number]> = [
+    [1.1, 0.49],
+    [0.3, 0.01],
+  ];
+  makePointsLathe(FLOOR, 48, engineDuctSecondary, inner);
+  makePointsLathe(mirrorProfile(FLOOR), 48, engineDuctSecondary, inner);
+
+  // central isle
+  const hubSketch = new THREE.Shape();
+  hubSketch.moveTo(0.0, 0.0);
+  hubSketch.lineTo(0.5, 0.0);
+  hubSketch.lineTo(0.3, 0.15);
+  hubSketch.lineTo(0.2, 0.3);
+  hubSketch.lineTo(0.2, 0.3);
+  hubSketch.lineTo(0.1, 0.3);
+  hubSketch.lineTo(0.05, 0.1);
+  hubSketch.closePath();
+  const hubMirrorSketch = new THREE.Shape(
+    mirrorProfile(hubSketch.getPoints().map((p) => [p.x, p.y] as [number, number])).map(
+      ([r, y]) => new THREE.Vector2(r, y),
+    ),
+  );
+  makeShapeLathe(hubSketch, 32, engineMetalSecondary, false, inner);
+  makeShapeLathe(hubMirrorSketch, 32, engineMetalSecondary, false, inner);
+
+  // top ring
+  const TOP_RING: Array<[number, number]> = [
+    [1.1, 0.6],
+    [1.2, 0.6],
+    [1.2, 0.7],
+    [1.1, 0.7],
+  ];
+  makePointsLathe(TOP_RING, 48, engineMetalSecondary, inner);
+  makePointsLathe(mirrorProfile(TOP_RING), 48, engineMetalSecondary, inner);
+
+  // top cover ring
+  const TOP_COVER_RING: Array<[number, number]> = [
+    [1.0, 0.4],
+    [1.05, 0.6],
+    [1.15, 0.7],
+    [1.05, 0.5],
+  ];
+  makePointsLathe(TOP_COVER_RING, 48, engineMetalSecondary, inner);
+  makePointsLathe(mirrorProfile(TOP_COVER_RING), 48, engineMetalSecondary, inner);
+
+  // bottom ring
+  const BOTTOM_RING: Array<[number, number]> = [
+    [0.4, 0.09],
+    [0.55, 0.09],
+    [0.55, 0.1],
+    [0.4, 0.1],
+  ];
+  makePointsLathe(BOTTOM_RING, 48, engineMetalSecondary, inner);
+  makePointsLathe(mirrorProfile(BOTTOM_RING), 48, engineMetalSecondary, inner);
+
+  // outer vertical decors
+  const placeRadial = (
+    mesh: THREE.Mesh,
+    angle: number,
+    radius: number,
+    yLocal: number,
+    off = 0,
+    target: THREE.Group = fan,
+  ): void => {
+    mesh.position.set(
+      Math.cos(angle) * radius - Math.sin(angle) * off,
+      yLocal,
+      Math.sin(angle) * radius + Math.cos(angle) * off,
+    );
     mesh.rotation.y = -angle;
-    fan.add(mesh);
+    target.add(mesh);
   };
 
-  // Rectangulitos exteriores que decoran el ducto (24 costillas verticales).
-  const ribGeo = new THREE.BoxGeometry(0.1, 0.5, 0.16);
-  const RIBS = 24;
-  for (let i = 0; i < RIBS; i++) {
-    const a = (i / RIBS) * Math.PI * 2;
-    placeRadial(new THREE.Mesh(ribGeo, engineMetalSecondary), a, 1.73, 0.05);
+  // inner fins
+  const finGeo = new THREE.BoxGeometry(0.12, 0.3, 0.17);
+  const FINS = 26;
+  for (const s of [1, -1] as const) {
+    for (let i = 0; i < FINS; i++) {
+      const a = (i / FINS) * Math.PI * 2;
+      placeRadial(new THREE.Mesh(finGeo, engineMetalSecondary), a, 1.115, s * 0.45, 0, inner);
+    }
   }
 
-  // Bloques inferiores de anclaje (12, intercalados medio paso respecto a las costillas).
-  const blockGeo = new THREE.BoxGeometry(0.3, 0.18, 0.22);
-  const BLOCKS = 12;
-  for (let i = 0; i < BLOCKS; i++) {
-    const a = ((i + 0.5) / BLOCKS) * Math.PI * 2;
-    placeRadial(new THREE.Mesh(blockGeo, bodyGreySecondary), a, 1.56, -0.62);
+  // inner petals
+  const petalGeo = new THREE.BoxGeometry(1.08, 0.025, 0.17);
+  const PETALS = 26;
+  const SLOPE = Math.atan2(0.49 - 0.01, 0.8);
+  for (const s of [1, -1] as const) {
+    for (let i = 0; i < PETALS; i++) {
+      const a = (i / PETALS) * Math.PI * 2;
+      const petal = new THREE.Mesh(petalGeo, engineMetalSecondary);
+      petal.position.set(Math.cos(a) * 0.7, s * 0.25, Math.sin(a) * 0.7);
+      petal.rotation.set(0, -a, s * SLOPE);
+      inner.add(petal);
+    }
   }
 
-  // Remaches del labio superior (16 tacos sobre el cordón).
-  const rivetGeo = new THREE.BoxGeometry(0.14, 0.06, 0.1);
-  const RIVETS = 16;
-  for (let i = 0; i < RIVETS; i++) {
-    const a = (i / RIVETS) * Math.PI * 2;
-    placeRadial(new THREE.Mesh(rivetGeo, bodyGreyPrimary), a, 1.61, 0.7);
-  }
-
-  // Estatores internos bajo el disco (12 palas radiales planas).
-  const statorGeo = new THREE.BoxGeometry(0.82, 0.05, 0.14);
-  const STATORS = 12;
-  for (let i = 0; i < STATORS; i++) {
-    const a = (i / STATORS) * Math.PI * 2;
-    placeRadial(new THREE.Mesh(statorGeo, engineDuctSecondary), a, 1.01, -0.22);
+  // outer clamps
+  const CLAMPS = 10;
+  const CLAMP_W = 0.13;
+  const CLAMP_LIP = 0.08;
+  const CLAMP_R_IN = 1.43;
+  const CLAMP_R_OUT = 1.53;
+  const CLAMP_FACE_Y = 0.5;
+  const CLAMP_Y = COVER_TOP_Y + CLAMP_LIP;
+  const clampHalf = [
+    new THREE.Vector2(CLAMP_R_OUT, 0),
+    new THREE.Vector2(CLAMP_R_OUT, CLAMP_FACE_Y),
+    new THREE.Vector2(CLAMP_R_OUT + CLAMP_FACE_Y - CLAMP_Y, CLAMP_Y),
+    new THREE.Vector2(CLAMP_R_IN + CLAMP_FACE_Y - CLAMP_Y, CLAMP_Y),
+    new THREE.Vector2(CLAMP_R_IN, CLAMP_FACE_Y),
+    new THREE.Vector2(CLAMP_R_IN, 0),
+  ];
+  const clampSketch = new THREE.Shape([
+    ...clampHalf,
+    ...clampHalf
+      .slice(1, -1)
+      .reverse()
+      .map((p) => new THREE.Vector2(p.x, -p.y)),
+  ]);
+  const clampGeo = new THREE.ExtrudeGeometry(clampSketch, {
+    depth: CLAMP_W,
+    bevelEnabled: false,
+  });
+  clampGeo.translate(0, 0, -CLAMP_W / 2);
+  for (let i = 0; i < CLAMPS; i++) {
+    placeRadial(new THREE.Mesh(clampGeo, bodyGreyPrimary), (i / CLAMPS) * Math.PI * 2, 0, 0);
   }
 
   return g;
