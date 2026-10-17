@@ -165,5 +165,42 @@ export function buildCockpit(): THREE.Group {
     }
   }
 
+  // side plates
+  const plateGeo = (pts: Array<Array<number>>, depthX: number): THREE.BufferGeometry => {
+    const shape = new THREE.Shape();
+    shape.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      shape.lineTo(pts[i][0], pts[i][1]);
+    }
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: depthX, bevelEnabled: false });
+    geo.rotateY(-Math.PI / 2);
+    geo.translate(VISOR_HW + depthX, 0, VISOR_POS_Z);
+    return geo;
+  };
+  const SIDE_PLATE_TOP = [
+    [-0.1, 0.9],
+    [0.5, 1],
+    [0.9, 1.3],
+    [0.9, 1.75],
+    [-0.1, 2.5],
+  ];
+  const SIDE_PLATE_MID = [
+    [-0.1, 0.9],
+    [0.9, 1],
+    [1.2, 1.3],
+    [1.2, 1.6],
+    [-0.1, 2.1],
+  ];
+  const platesR = new THREE.Group();
+  platesR.name = "visorPlatesR";
+  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_TOP, 0.3), bodyWhitePrimary));
+  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_MID, 0.15), bodyWhitePrimary));
+  g.add(platesR);
+  const platesL = platesR.clone();
+  platesL.name = "visorPlatesL";
+  platesL.scale.x = -1;
+  g.add(platesL);
+
   return g;
 }
