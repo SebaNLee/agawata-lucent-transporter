@@ -1,60 +1,169 @@
 import * as THREE from "three";
-import { glassCanopyPrimary, bodyWhitePrimary } from "../agawata.js";
+import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
+import {
+  bodyGreySecondary,
+  bodyWhitePrimary,
+  engineDuctSecondary,
+  engineIntakeBlack,
+  engineMetalSecondary,
+  glassCanopyPrimary,
+} from "../agawata.js";
 
-/**
- * Silueta frontal del visor (técnica "P maciza": contorno cerrado sin
- * agujeros). Rectángulo de laterales rectos, esquinas redondeadas y borde
- * inferior con curva hacia abajo al centro. k expande el contorno.
- */
-function glassOutline(k = 1): THREE.Shape {
-  const w = 0.95 * k; // semiancho
-  const top = 2.7;
-  const bs = 1.35; // borde inferior en los laterales
-  const bc = 1.12; // borde inferior al centro (curva hacia abajo)
-  const rt = 0.35;
-  const rb = 0.25;
-  const s = new THREE.Shape();
-  s.moveTo(-w + rb, bs);
-  s.quadraticCurveTo(0, bc - 0.12, w - rb, bs);
-  s.absarc(w - rb, bs + rb, rb, -Math.PI / 2, 0, false);
-  s.lineTo(w, top - rt);
-  s.absarc(w - rt, top - rt, rt, 0, Math.PI / 2, false);
-  s.lineTo(-w + rt, top);
-  s.absarc(-w + rt, top - rt, rt, Math.PI / 2, Math.PI, false);
-  s.lineTo(-w, bs + rb);
-  s.absarc(-w + rb, bs + rb, rb, Math.PI, Math.PI * 1.5, false);
-  s.closePath();
-  return s;
-}
+const VISOR_HW = 0.47;
+const VISOR_TOP = [2.75, 2.45, 2.2];
+const VISOR_BOT = [0.9, 1.0, 1.4];
+const VISOR_Z0 = 0;
+const VISOR_Z1 = 0.85;
+const VISOR_Z2 = 1.5;
+const VISOR_POS_Z = 2.6;
 
-/** Cabina de proa: visor extruido de su silueta + marco + morro bajo. */
 export function buildCockpit(): THREE.Group {
   const g = new THREE.Group();
   g.name = "cockpit";
 
-  // Vidrio: silueta frontal extruida hacia atrás, fondo enterrado en el morro.
-  const glassGeo = new THREE.ExtrudeGeometry(glassOutline(1), {
-    depth: 1.1,
-    bevelEnabled: true,
-    bevelThickness: 0.03,
-    bevelSize: 0.03,
-    bevelSegments: 1,
-  });
+  const toV3 = (pts: Array<Array<number>>, z: number): Array<THREE.Vector3> =>
+    pts.map(([x, y]) => new THREE.Vector3(x, y, z));
+
+  // no main archon point
+  // notation: <G glass><ringNumber><pointNumber>
+
+  const G00 = [-VISOR_HW, VISOR_TOP[0]];
+  const G01 = [VISOR_HW, VISOR_TOP[0]];
+  const G02 = [VISOR_HW, VISOR_BOT[0]];
+  const G03 = [-VISOR_HW, VISOR_BOT[0]];
+  const glassRing0 = [G00, G01, G02, G03];
+  const G10 = [-VISOR_HW, VISOR_TOP[1]];
+  const G11 = [VISOR_HW, VISOR_TOP[1]];
+  const G12 = [VISOR_HW, VISOR_BOT[1]];
+  const G13 = [-VISOR_HW, VISOR_BOT[1]];
+  const glassRing1 = [G10, G11, G12, G13];
+  const G20 = [-VISOR_HW, VISOR_TOP[2]];
+  const G21 = [VISOR_HW, VISOR_TOP[2]];
+  const G22 = [VISOR_HW, VISOR_BOT[2]];
+  const G23 = [-VISOR_HW, VISOR_BOT[2]];
+  const glassRing2 = [G20, G21, G22, G23];
+  const glassGeo = new ConvexGeometry([
+    ...toV3(glassRing0, VISOR_Z0),
+    ...toV3(glassRing1, VISOR_Z1),
+    ...toV3(glassRing2, VISOR_Z2),
+  ]);
   const glass = new THREE.Mesh(glassGeo, glassCanopyPrimary);
-  glass.position.set(0, 0, 2.6);
+  glass.position.set(0, 0, VISOR_POS_Z);
   g.add(glass);
 
-  // Marco: misma silueta expandida (~1.1 sobre su centro), fina y detrás del
-  // frente del vidrio: asoma como borde perimetral blanco.
-  const frameGeo = new THREE.ExtrudeGeometry(glassOutline(1), {
-    depth: 0.25,
+  // dog-tag horizontal
+  const TAG1_W = 0.08;
+  const TAG1_L = 0.95;
+  const TAG1_H = 0.6;
+  const tag1Shape = new THREE.Shape();
+  tag1Shape.moveTo(-TAG1_W, 0);
+  tag1Shape.lineTo(-TAG1_W, TAG1_L);
+  tag1Shape.absarc(0, TAG1_L, TAG1_W, Math.PI, 0, true);
+  tag1Shape.lineTo(TAG1_W, 0);
+  tag1Shape.absarc(0, 0, TAG1_W, 0, Math.PI, true);
+  tag1Shape.closePath();
+  const tag1Geo = new THREE.ExtrudeGeometry(tag1Shape, {
+    depth: TAG1_H,
     bevelEnabled: false,
   });
-  frameGeo.scale(1.1, 1.1, 1);
-  frameGeo.translate(0, 1.9 * (1 - 1.1), 0);
-  const frame = new THREE.Mesh(frameGeo, bodyWhitePrimary);
-  frame.position.set(0, 0, 3.3);
-  g.add(frame);
+  tag1Geo.rotateZ(Math.PI / 2);
+  tag1Geo.translate(TAG1_L / 2, 0, 0);
+  const tag1 = new THREE.Mesh(tag1Geo, bodyWhitePrimary);
+  tag1.position.set(0, VISOR_TOP[0] - 0.04, VISOR_POS_Z - 0.5);
+  g.add(tag1);
+
+  // dog-tag vertical
+  const TAG2_W = 0.15;
+  const TAG2_L = 0.55;
+  const TAG2_H = 0.4;
+  const tag2Shape = new THREE.Shape();
+  tag2Shape.moveTo(-TAG2_W, 0);
+  tag2Shape.lineTo(-TAG2_W, TAG2_L);
+  tag2Shape.absarc(0, TAG2_L, TAG2_W, Math.PI, 0, true);
+  tag2Shape.lineTo(TAG2_W, 0);
+  tag2Shape.absarc(0, 0, TAG2_W, 0, Math.PI, true);
+  tag2Shape.closePath();
+  const tag2Geo = new THREE.ExtrudeGeometry(tag2Shape, {
+    depth: TAG2_H,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.02,
+    bevelSegments: 1,
+  });
+  tag2Geo.rotateX(-Math.PI / 2);
+  tag2Geo.rotateY(Math.PI);
+  const tag2 = new THREE.Mesh(tag2Geo, bodyWhitePrimary);
+  tag2.position.set(0, VISOR_TOP[0] - 0.3, VISOR_POS_Z - 0.3);
+  g.add(tag2);
+
+  // antenna
+  const TAG2_TOP = tag2.position.y + TAG2_H;
+  const antennaH = 0.3;
+  const antennaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.05, 12), engineDuctSecondary);
+  antennaBase.position.set(-0.09, TAG2_TOP + 0.06, tag2.position.z + 0.1);
+  g.add(antennaBase);
+  const antennaPole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, antennaH, 10), engineMetalSecondary);
+  antennaPole.position.set(-0.09, TAG2_TOP + 0.05 + antennaH / 2, tag2.position.z + 0.1);
+  g.add(antennaPole);
+
+  // exhaust
+  const exhaustGeo = new THREE.LatheGeometry(
+    [
+      new THREE.Vector2(0, 0),
+      new THREE.Vector2(0.12, 0.0),
+      new THREE.Vector2(0.12, 0.18),
+      new THREE.Vector2(0.1, 0.18),
+      new THREE.Vector2(0.1, 0.21),
+      new THREE.Vector2(0.12, 0.21),
+      new THREE.Vector2(0.12, 0.25),
+      new THREE.Vector2(0, 0.25),
+    ],
+    24,
+  );
+  const exhaust = new THREE.Mesh(exhaustGeo, engineMetalSecondary);
+  exhaust.position.set(0.15, TAG2_TOP - 0.1, tag2.position.z + 0.2);
+  g.add(exhaust);
+  const exhaustCap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.04, 20), engineIntakeBlack);
+  exhaustCap.position.set(0.15, TAG2_TOP + 0.27 - 0.1, tag2.position.z + 0.2);
+  g.add(exhaustCap);
+
+  // glass support bars
+  const bar = (a: Array<number>, b: Array<number>): THREE.Mesh => {
+    const va = new THREE.Vector3(a[0], a[1], VISOR_POS_Z + a[2]);
+    const vb = new THREE.Vector3(b[0], b[1], VISOR_POS_Z + b[2]);
+    const dir = new THREE.Vector3().subVectors(vb, va);
+    const geo = new THREE.CylinderGeometry(0.02, 0.02, dir.length(), 8);
+    const mesh = new THREE.Mesh(geo, bodyGreySecondary);
+    mesh.position.copy(va).add(vb).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    return mesh;
+  };
+  const rings = [glassRing0, glassRing1, glassRing2];
+  const ringZ = [VISOR_Z0, VISOR_Z1, VISOR_Z2];
+  for (let r = 1; r < rings.length; r++) {
+    for (let i = 0; i < 4; i++) {
+      const a = rings[r][i];
+      const b = rings[r][(i + 1) % 4];
+      g.add(bar([a[0], a[1], ringZ[r]], [b[0], b[1], ringZ[r]]));
+    }
+  }
+  for (let r = 0; r < rings.length - 1; r++) {
+    for (let i = 0; i < 4; i++) {
+      const a = rings[r][i];
+      const b = rings[r + 1][i];
+      g.add(bar([a[0], a[1], ringZ[r]], [b[0], b[1], ringZ[r + 1]]));
+    }
+  }
+  const joint = (p: Array<number>): void => {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), bodyGreySecondary);
+    mesh.position.set(p[0], p[1], VISOR_POS_Z + p[2]);
+    g.add(mesh);
+  };
+  for (let r = 1; r < rings.length; r++) {
+    for (const p of rings[r]) {
+      joint([p[0], p[1], ringZ[r]]);
+    }
+  }
 
   return g;
 }
