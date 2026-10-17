@@ -150,69 +150,31 @@ function buildFuselageBelly(): THREE.Group {
   return g;
 }
 
-// Pie de aterrizaje plegable: un "rectángulo desarmado" —una placa plana que
-// apoya en el piso (plano de contacto) y un palo que la conecta con la panza—
-// abierto 90° sobre una bisagra, pensado para animarlo y que vuelva a cerrarse
-// en el rectángulo.
-const FOOT_TOP_Y = 0.66; // unión con la panza (local y=0); el plato pisa en y=0
-const FOOT_X = 0.5; // bajo la panza, no en los costados
-const FOOT_Z = 1.0; // tramo ancho/bajo de la panza
+function buildLandingLeg(): THREE.Group {
+  const leg = new THREE.Group();
+  leg.name = "landingLeg";
 
-const FOOT_W = 0.34; // ancho del plato/palo (X)
-const FOOT_L = 0.6; // largo del plato (Z)
-const FOOT_PLATE_T = 0.06; // espesor del plato
-const FOOT_BAR_T = 0.08; // espesor del palo (Z, al plegarse)
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.76, 0.05), bodyGreySecondary);
+  bar.position.y = 0.38;
+  leg.add(bar);
 
-/**
- * Pie local: placa de contacto en el piso + palo vertical en el medio del
- * plato, unidos por una bisagra de eje X. El contacto queda centrado bajo el
- * palo (sin voladizo).
- */
-function buildFoot(): THREE.Group {
-  const f = new THREE.Group();
-  f.name = "landingFoot";
-
-  const H = FOOT_TOP_Y; // altura: y=0 (panza) a -H (piso)
-
-  // Plato de contacto (apoya en el piso).
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(FOOT_W, FOOT_PLATE_T, FOOT_L), bodyGreySecondary);
-  plate.position.set(0, -H + FOOT_PLATE_T / 2, 0);
-  f.add(plate);
-
-  // Palo: baja al medio del plato y llega a la panza.
-  const barH = H - FOOT_PLATE_T;
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(FOOT_W, barH, FOOT_BAR_T), bodyGreySecondary);
-  bar.position.set(0, -H + FOOT_PLATE_T + barH / 2, 0);
-  f.add(bar);
-
-  // Bisagra del pliegue (eje X), centrada en el plato/palo.
-  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, FOOT_W + 0.03, 16), bodyGreySecondary);
-  hinge.rotation.z = Math.PI / 2;
-  hinge.position.set(0, -H + FOOT_PLATE_T, 0);
-  f.add(hinge);
-
-  // Detalle: 2 pernos sobre el plato, cerca del frente.
-  for (const x of [-0.1, 0.1]) {
-    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 12), bodyGreySecondary);
-    bolt.position.set(x, -H + FOOT_PLATE_T + 0.01, -FOOT_L / 2 + 0.09);
-    f.add(bolt);
-  }
-
-  return f;
+  return leg;
 }
 
-/**
- * Los 2 pies-ancla, simétricos, colgando del fondo de la panza del body
- * (bellyFuselage), bien adentro. Bajan de la panza hasta el piso.
- */
 function buildLandingGear(): THREE.Group {
   const g = new THREE.Group();
-  g.name = "landingFeet";
-  for (const side of [-1, 1]) {
-    const foot = buildFoot();
-    foot.position.set(FOOT_X * side, FOOT_TOP_Y, FOOT_Z);
-    g.add(foot);
-  }
+  g.name = "landingGear";
+
+  const legRight = buildLandingLeg();
+  legRight.position.set(0.75, 0.5, -0.77); // K22
+  legRight.rotation.x = (245 * Math.PI) / 180; // TODO animación
+  g.add(legRight);
+
+  const legLeft = buildLandingLeg();
+  legLeft.position.set(-0.75, 0.5, -0.77); // K22
+  legLeft.rotation.x = (245 * Math.PI) / 180; // TODO animación
+  g.add(legLeft);
+
   return g;
 }
 
