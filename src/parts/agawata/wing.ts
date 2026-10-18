@@ -1,149 +1,167 @@
 import * as THREE from "three";
-import { bodyGreyPrimary, bodyWhiteSecondary, glowMarkerAmber } from "../agawata.js";
+import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { bodyWhiteSecondary } from "../agawata.js";
+import { TURBINE_AXIS_Y, TURBINE_AXIS_Z, TURBINE_RADIUS, TURBINE_TILT_DEG } from "./turbine.js";
 
-// Rotor (referencia de acople): cx=±3.7, cz=-1.8, radio exterior ~1.01 (ducto a 1/3×1.7).
-// El ala termina en la línea del centro del rotor (z=-1.8) con una media
-// caña frontal R=1.06: el rotor entra por la parte trasera del ala.
-const ROTOR_X = 3.7;
-const ROTOR_Z = -1.8;
-const SLOT_R = 1.06;
+export const WING_TILT_DEG = TURBINE_TILT_DEG; // TODO en agawata.ts
+export const WING_UNDER_Y = 2; // TODO en agawata.ts
+const PLATE_DEPTH = 0.16; // TODO en agawata.ts
+export const ROTOR_X = 3.5; // TODO en agawata.ts
+export const ROTOR_Z = -1; // TODO en agawata.ts
+export const ROTOR_MOUNT_Y = WING_UNDER_Y + PLATE_DEPTH / 2; // TODO en agawata.ts
+const TIP_X = 4.8;
+const TIP_HINGE_Y = 2.1;
+const TIP_TILT_DEG = -8;
+const TH = (WING_TILT_DEG * Math.PI) / 180;
+const AXIS_X = new THREE.Vector3(1, 0, 0);
+const REF_Z = 0.35;
 
-type XZ = [number, number];
-
-/** Muestrea un arco en planta XZ: ángulos mundo 0=E, 90°=proa(+Z). */
-function arcXZ(cx: number, cz: number, r: number, a0: number, a1: number, n: number): XZ[] {
-  const pts: XZ[] = [];
-  for (let i = 0; i <= n; i++) {
-    const a = a0 + ((a1 - a0) * i) / n;
-    pts.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]);
-  }
-  return pts;
+function wingTiltPosition(): THREE.Vector3 {
+  const n = new THREE.Vector3(0, Math.cos(TH), Math.sin(TH));
+  const axisPoint = new THREE.Vector3(0, TURBINE_AXIS_Y, TURBINE_AXIS_Z);
+  const planeOffset = axisPoint.dot(n) + TURBINE_RADIUS;
+  const refLocal = new THREE.Vector3(0, WING_UNDER_Y, REF_Z);
+  const refTarget = new THREE.Vector3(0, (planeOffset - REF_Z * n.z) / n.y, REF_Z);
+  return refTarget.sub(refLocal.applyAxisAngle(AXIS_X, TH));
 }
 
-/** Extruye una planta XZ como losa horizontal (convención shapeY=-z). */
-function slabFromOutline(outline: XZ[], yBase: number, depth: number, bevel: number): THREE.BufferGeometry {
-  // Asegura CCW en plano shape (x, -z) para paredes con normales hacia afuera.
-  let pts = outline;
-  let area = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const [x0, z0] = pts[i];
-    const [x1, z1] = pts[(i + 1) % pts.length];
-    area += x0 * -z1 - x1 * -z0;
-  }
-  if (area < 0) pts = [...pts].reverse();
-
-  const shape = new THREE.Shape();
-  shape.moveTo(pts[0][0], -pts[0][1]);
-  for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], -pts[i][1]);
-  shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: true,
-    bevelThickness: bevel,
-    bevelSize: bevel,
-    bevelSegments: 2,
-    steps: 1,
-  });
-  geo.rotateX(-Math.PI / 2);
-  geo.translate(0, yBase, 0);
-  return geo;
+export function wingRotorMount(): { y: number; z: number } {
+  const p = new THREE.Vector3(ROTOR_X, ROTOR_MOUNT_Y, ROTOR_Z).applyAxisAngle(AXIS_X, TH).add(wingTiltPosition());
+  return { y: p.y, z: p.z };
 }
 
-/**
- * Ala en tres placas: principal (planta con media caña en el borde de fuga)
- * + bisel de ataque con droop de ~5° + puntera con diedro negativo de 8°
- * (puntas hacia abajo) a partir de x=4.9. El rotor queda embutido en
- * la muesca trasera, con la mitad delantera rodeada y la popa expuesta.
- * Se construye el lado derecho y se espeja con scale.x=-1 para el izquierdo.
- */
 export function buildWing(side: 1 | -1): THREE.Group {
   const g = new THREE.Group();
   g.name = side > 0 ? "wingR" : "wingL";
 
-  // Tilt general del conjunto ala+rotor: 6° morro abajo sobre el eje
-  // paralelo a X que pasa por el centro del rotor (y=2.51, z=-1.8).
-  // El rotor usa el mismo eje: el movimiento es rígido y la muesca
-  // sigue concéntrica con el ducto.
-  const TILT_DEG = 6;
-  const PIVOT_Y = 2.51;
-  const PIVOT_Z = -1.8;
-  const th = (TILT_DEG * Math.PI) / 180;
   const tilt = new THREE.Group();
   tilt.name = "tilt";
-  tilt.rotation.x = th;
-  tilt.position.set(
-    0,
-    PIVOT_Y - (PIVOT_Y * Math.cos(th) - PIVOT_Z * Math.sin(th)),
-    PIVOT_Z - (PIVOT_Y * Math.sin(th) + PIVOT_Z * Math.cos(th)),
-  );
+  tilt.rotation.x = TH;
+  tilt.position.copy(wingTiltPosition());
   g.add(tilt);
 
-  const LE_SLOPE = (1.3 - 2.5) / (5.9 - 1.5);
-  const leAt = (x: number): number => 2.5 + (x - 1.5) * LE_SLOPE;
-  const BREAK_X = 4.9;
+  const toV3 = (ring: Array<Array<number>>, x: number): Array<THREE.Vector3> =>
+    ring.map(([z, y]) => new THREE.Vector3(x, y, z)); // TODO modularizar
 
-  // Media caña frontal: 0°(E)→180°(W) por proa, ápice en (3.7, -0.74).
-  const arcFront = arcXZ(ROTOR_X, ROTOR_Z, SLOT_R, 0, Math.PI, 24);
-  const E: XZ = [ROTOR_X + SLOT_R, ROTOR_Z];
-  const W: XZ = [ROTOR_X - SLOT_R, ROTOR_Z];
+  const buildWingMain = (): THREE.BufferGeometry => {
+    const M0 = [
+      [-0.8, 2.05],
+      [-1, 2.05],
+      [3.2, 2.05],
+      [3.3, 2.05],
+      [3.2, 1.95],
+    ];
+    const M1 = [
+      [-1, 2],
+      [-1, 2.1],
+      [3.2, 2.1],
+      [3.3, 2],
+      [3.2, 1.9],
+    ];
+    const M2 = [
+      [-0.45, 2],
+      [-0.45, 2.1],
+      [3.2, 2.1],
+      [3.3, 2],
+      [3.2, 1.9],
+    ];
+    const M3 = [
+      [-0.09, 2],
+      [-0.09, 2.1],
+      [2.8, 2.1],
+      [2.9, 2],
+      [2.8, 1.9],
+    ];
+    const M4 = [
+      [0.04, 2],
+      [0.04, 2.1],
+      [2.35, 2.1],
+      [2.4, 2],
+      [2.35, 1.8],
+    ];
+    const M5 = [
+      [-0.09, 2],
+      [-0.09, 2.1],
+      [2.35, 2.1],
+      [2.4, 2],
+      [2.1, 1.8],
+    ];
+    const M6 = [
+      [-0.45, 2],
+      [-0.45, 2.1],
+      [2.35, 2.1],
+      [2.4, 2],
+      [2.1, 1.75],
+    ];
+    const M7 = [
+      [-1, 2],
+      [-1, 2.1],
+      [2.35, 2.1],
+      [2.4, 2],
+      [2.1, 1.75],
+    ];
+    const M8 = [
+      [-0.8, 2],
+      [-1, 2.1],
+      [2.35, 2.1],
+      [2.4, 2],
+      [2.1, 1.75],
+    ];
+    return mergeGeometries(
+      [
+        new ConvexGeometry([...toV3(M0, 2.1), ...toV3(M1, 2.15)]),
+        new ConvexGeometry([...toV3(M1, 2.15), ...toV3(M2, 2.6)]),
+        new ConvexGeometry([...toV3(M2, 2.6), ...toV3(M3, 3)]),
+        new ConvexGeometry([...toV3(M3, 3), ...toV3(M4, 3.5)]),
+        new ConvexGeometry([...toV3(M4, 3.5), ...toV3(M5, 4)]),
+        new ConvexGeometry([...toV3(M5, 4), ...toV3(M6, 4.4)]),
+        new ConvexGeometry([...toV3(M6, 4.4), ...toV3(M7, 4.55)]),
+        new ConvexGeometry([...toV3(M7, 4.55), ...toV3(M8, 4.8)]),
+      ],
+      false,
+    )!;
+  };
 
-  // Placa principal (panel interno): morro + faldones hasta la línea del
-  // rotor + muesca. Llega a x=5.0 para solapar 0.1 con la puntera.
-  const mainOutline: XZ[] = [[1.5, 2.5], [5.0, leAt(5.0)], [5.0, -1.8], E, ...arcFront.slice(1, -1), W, [1.5, -1.8]];
-  const mainGeo = slabFromOutline(mainOutline, 1.95, 0.16, 0.035);
-  tilt.add(new THREE.Mesh(mainGeo, bodyWhiteSecondary));
+  const buildWingTip = (): THREE.BufferGeometry => {
+    const T0 = [
+      [-0.8, -0.1],
+      [-1, 0],
+      [2.35, 0],
+      [2.4, -0.1],
+      [2.1, -0.35],
+    ];
+    const T1 = [
+      [-0.8, -0.1],
+      [-1, 0],
+      [1.85, 0],
+      [1.9, -0.1],
+      [1.6, -0.35],
+    ];
+    const T2 = [
+      [-0.8, -0.1],
+      [-1, -0.05],
+      [0.65, -0.05],
+      [0.7, -0.15],
+      [0.4, -0.3],
+    ];
+    return mergeGeometries(
+      [
+        new ConvexGeometry([...toV3(T0, 0), ...toV3(T1, 0.7)]),
+        new ConvexGeometry([...toV3(T1, 0.7), ...toV3(T2, 1.65)]),
+      ],
+      false,
+    )!;
+  };
 
-  // Puntera: placa aparte con diedro negativo (cae ~0.14 en la punta).
-  const tipOutline: XZ[] = [
-    [BREAK_X, leAt(BREAK_X)],
-    [5.9, 1.3],
-    [5.9, -1.8],
-    [BREAK_X, -1.8],
-  ];
-  const tipGeo = slabFromOutline(tipOutline, 1.95, 0.16, 0.035);
-  tipGeo.translate(-BREAK_X, -2.03, 0);
-  tipGeo.rotateZ((-8 * Math.PI) / 180);
-  tipGeo.translate(BREAK_X, 2.03, 0);
-  tilt.add(new THREE.Mesh(tipGeo, bodyWhiteSecondary));
+  const tipTilt = new THREE.Group();
+  tipTilt.name = "tipTilt";
+  tipTilt.position.set(TIP_X, TIP_HINGE_Y, 0);
+  tipTilt.rotation.z = (TIP_TILT_DEG * Math.PI) / 180;
+  tilt.add(tipTilt);
 
-  // Placa de bisel: banda del borde de ataque (solo panel interno, termina
-  // en el quiebre) con droop de 5° articulado en su borde trasero.
-  const bevelOutline: XZ[] = [
-    [1.5, 2.5],
-    [BREAK_X, leAt(BREAK_X)],
-    [BREAK_X, leAt(BREAK_X) - 0.35],
-    [1.5, 2.15],
-  ];
-  const bevelGeo = slabFromOutline(bevelOutline, 1.96, 0.2, 0.03);
-  {
-    const pos = bevelGeo.getAttribute("position");
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      const zLE = leAt(x);
-      const hinge = zLE - 0.35;
-      const over = Math.max(0, z - hinge);
-      pos.setY(i, pos.getY(i) - over * Math.tan((5 * Math.PI) / 180));
-    }
-    pos.needsUpdate = true;
-    bevelGeo.computeVertexNormals();
-  }
-  tilt.add(new THREE.Mesh(bevelGeo, bodyGreyPrimary));
-
-  // Tacos de anclaje sobre el paño interno + luz de puntera (baja con el diedro).
-  const tackGeo = new THREE.BoxGeometry(0.3, 0.08, 0.12);
-  for (const [tx, tz] of [
-    [2.2, 1.6],
-    [4.2, 1.2],
-  ] as Array<[number, number]>) {
-    const tack = new THREE.Mesh(tackGeo, bodyGreyPrimary);
-    tack.position.set(tx, 2.16, tz);
-    tack.rotation.y = -0.27;
-    tilt.add(tack);
-  }
-  const tipLight = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), glowMarkerAmber);
-  tipLight.position.set(5.69, 2.07, 0.15);
-  tilt.add(tipLight);
+  tilt.add(new THREE.Mesh(buildWingMain(), bodyWhiteSecondary));
+  tipTilt.add(new THREE.Mesh(buildWingTip(), bodyWhiteSecondary));
 
   if (side < 0) g.scale.x = -1;
   return g;
