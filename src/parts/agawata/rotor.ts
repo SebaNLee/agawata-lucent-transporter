@@ -6,20 +6,20 @@ import {
   engineMetalSecondary,
   glowFanCyan,
 } from "../agawata.js";
+import { ROTOR_X, WING_TILT_DEG, wingRotorMount } from "./wing.js";
 
 export function buildRotor(side: 1 | -1): THREE.Group {
   const g = new THREE.Group();
   g.name = side > 0 ? "rotorR" : "rotorL";
-  const cx = side * 3.7;
-  const ROTOR_SCALE = 0.56;
+  const cx = side * ROTOR_X;
+  const ROTOR_SCALE = 0.75;
   const ROTOR_FLAT = 1.5;
-  const cy = 2.145 + (0.65 * ROTOR_SCALE) / ROTOR_FLAT;
-  const cz = -1.8;
+  const mount = wingRotorMount();
 
   const fan = new THREE.Group();
   fan.name = "fan";
-  fan.position.set(cx, cy, cz);
-  fan.rotation.x = (6 * Math.PI) / 180;
+  fan.position.set(cx, mount.y, mount.z);
+  fan.rotation.x = (WING_TILT_DEG * Math.PI) / 180;
   fan.scale.set(ROTOR_SCALE, ROTOR_SCALE / ROTOR_FLAT, ROTOR_SCALE);
   g.add(fan);
 

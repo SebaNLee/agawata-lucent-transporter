@@ -11,11 +11,16 @@ import {
   glowFanCyan,
 } from "../agawata.js";
 
+export const TURBINE_SCALE = 1.3;
+export const TURBINE_TILT_DEG = 16;
+export const TURBINE_AXIS_Y = 2.15;
+export const TURBINE_AXIS_Z = 0.8;
+export const TURBINE_RADIUS = 0.69 * TURBINE_SCALE;
+
 export function buildTurbine(side: 1 | -1): THREE.Group {
   const g = new THREE.Group();
   g.name = side > 0 ? "turbineR" : "turbineL";
 
-  // contact with fuselage
   const CONTACT_X = 1.25;
 
   const BITE = -0.1; // fuselage-bridge offset
@@ -23,13 +28,13 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
 
   // turbine coords
   const x = side * (CONTACT_X + STANDOFF);
-  const y = 2.15;
-  const cz = 0.8;
+  const y = TURBINE_AXIS_Y;
+  const cz = TURBINE_AXIS_Z;
   const HULL_X = side * (CONTACT_X - BITE);
-  const S = 1.3;
+  const S = TURBINE_SCALE;
 
   // general tilt
-  const TILT_DEG = 16;
+  const TILT_DEG = TURBINE_TILT_DEG;
   const th = THREE.MathUtils.degToRad(TILT_DEG);
   const tilt = new THREE.Group();
   tilt.name = "tilt";
