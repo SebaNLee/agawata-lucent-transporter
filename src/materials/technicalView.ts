@@ -1,8 +1,10 @@
 import * as THREE from "three";
 
+import { TECHNICAL_COLORS } from "./palette.js";
+
 export const TECHNICAL_VIEW = {
-  face: 0xe0e0ff,
-  edge: 0x000000,
+  face: TECHNICAL_COLORS.face,
+  edge: TECHNICAL_COLORS.edge,
   outerScale: 1.01,
   thresholdAngle: 30,
 } as const;

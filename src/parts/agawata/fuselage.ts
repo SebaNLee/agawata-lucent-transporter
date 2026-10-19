@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
-import { bodyWhitePrimary } from "../agawata.js";
+import { bodyBluePrimary, bodyWhiteSecondary } from "../../materials/palette.js";
 
 export function buildFuselage(): THREE.Group {
   const g = new THREE.Group();
@@ -32,7 +32,7 @@ export function buildFuselage(): THREE.Group {
   const F24 = [0, -1.2];
   const frontRing1 = [F20, F21, F22, F23, F24, [-F23[0], F23[1]], [-F22[0], F22[1]], [-F21[0], F21[1]]];
   const frontGeo = new ConvexGeometry([...toV3(frontRing0, -FRONT_LEN / 2), ...toV3(frontRing1, FRONT_LEN / 2)]);
-  const frontMesh = new THREE.Mesh(frontGeo, bodyWhitePrimary);
+  const frontMesh = new THREE.Mesh(frontGeo, bodyWhiteSecondary);
   frontMesh.position.set(0, 1.95, 1.0);
   g.add(frontMesh);
 
@@ -57,7 +57,7 @@ export function buildFuselage(): THREE.Group {
     ...toV3(noseRing1, NOSE_MID_LEN),
     ...toV3(noseRing2, NOSE_LEN),
   ]);
-  const noseMesh = new THREE.Mesh(noseGeo, bodyWhitePrimary);
+  const noseMesh = new THREE.Mesh(noseGeo, bodyWhiteSecondary);
   noseMesh.position.set(0, -0.2, FRONT_LEN / 2);
   frontMesh.add(noseMesh);
 
@@ -75,7 +75,7 @@ export function buildFuselage(): THREE.Group {
   const B24 = [0, -1.1];
   const backRing1 = [B20, B21, B22, B23, B24, [-B23[0], B23[1]], [-B22[0], B22[1]], [-B21[0], B21[1]]];
   const backGeo = new ConvexGeometry([...toV3(backRing0, -BACK_LEN / 2), ...toV3(backRing1, BACK_LEN / 2)]);
-  const backMesh = new THREE.Mesh(backGeo, bodyWhitePrimary);
+  const backMesh = new THREE.Mesh(backGeo, bodyWhiteSecondary);
   backMesh.position.set(0, 0, -(FRONT_LEN / 2 + BACK_LEN / 2));
   frontMesh.add(backMesh);
 
@@ -91,7 +91,7 @@ export function buildFuselage(): THREE.Group {
   const T23 = [0, -0.5];
   const tailRing1 = [T20, T21, T22, T23, [-T22[0], T22[1]], [-T21[0], T21[1]]];
   const tailGeo = new ConvexGeometry([...toV3(tailRing0, -TAIL_LEN / 2), ...toV3(tailRing1, TAIL_LEN / 2)]);
-  const tailMesh = new THREE.Mesh(tailGeo, bodyWhitePrimary);
+  const tailMesh = new THREE.Mesh(tailGeo, bodyBluePrimary);
   tailMesh.position.set(0, 0, -(BACK_LEN / 2 + TAIL_LEN / 2));
   backMesh.add(tailMesh);
 

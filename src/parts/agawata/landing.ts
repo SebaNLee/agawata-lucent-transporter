@@ -7,7 +7,8 @@ import {
   engineDuctPrimary,
   engineMetalSecondary,
   glowExhaustPurple,
-} from "../agawata.js";
+  engineMetalPrimary,
+} from "../../materials/palette.js";
 
 const toV3 = (pts: ReadonlyArray<ReadonlyArray<number>>, z: number): THREE.Vector3[] =>
   pts.map(([x, y]) => new THREE.Vector3(x, y, z));
@@ -242,7 +243,7 @@ function buildThrusterCone(): THREE.Group {
   // flutes base
   const flutesBase = new THREE.Mesh(
     new THREE.CylinderGeometry(R1 + FLUTES_DEPTH, R1 + FLUTES_DEPTH, 0.15, 32, 1, true),
-    bodyGreyPrimary,
+    engineMetalPrimary,
   );
   t.add(flutesBase);
 

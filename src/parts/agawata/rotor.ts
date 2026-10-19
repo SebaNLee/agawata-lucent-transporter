@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import {
-  bodyGreyPrimary,
   engineDuctPrimary,
   engineDuctSecondary,
+  engineMetalPrimary,
   engineMetalSecondary,
   glowFanCyan,
-} from "../agawata.js";
+} from "../../materials/palette.js";
 import { ROTOR_X, WING_TILT_DEG, wingRotorMount } from "./wing.js";
 
 export function buildRotor(side: 1 | -1): THREE.Group {
@@ -107,8 +107,8 @@ export function buildRotor(side: 1 | -1): THREE.Group {
       ([r, y]) => new THREE.Vector2(r, y),
     ),
   );
-  makeShapeLathe(hubSketch, 32, engineMetalSecondary, false, inner);
-  makeShapeLathe(hubMirrorSketch, 32, engineMetalSecondary, false, inner);
+  makeShapeLathe(hubSketch, 32, engineMetalPrimary, false, inner);
+  makeShapeLathe(hubMirrorSketch, 32, engineMetalPrimary, false, inner);
 
   // top ring
   const TOP_RING: Array<[number, number]> = [
@@ -211,7 +211,7 @@ export function buildRotor(side: 1 | -1): THREE.Group {
   });
   clampGeo.translate(0, 0, -CLAMP_W / 2);
   for (let i = 0; i < CLAMPS; i++) {
-    placeRadial(new THREE.Mesh(clampGeo, bodyGreyPrimary), (i / CLAMPS) * Math.PI * 2, 0, 0);
+    placeRadial(new THREE.Mesh(clampGeo, engineMetalPrimary), (i / CLAMPS) * Math.PI * 2, 0, 0);
   }
 
   return g;

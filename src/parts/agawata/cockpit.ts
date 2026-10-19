@@ -3,11 +3,12 @@ import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js"
 import {
   bodyGreySecondary,
   bodyWhitePrimary,
+  bodyWhiteSecondary,
   engineDuctSecondary,
   engineIntakeBlack,
   engineMetalSecondary,
   glassCanopyPrimary,
-} from "../agawata.js";
+} from "../../materials/palette.js";
 
 const VISOR_HW = 0.47;
 const VISOR_TOP = [2.75, 2.45, 2.2];
@@ -68,7 +69,7 @@ export function buildCockpit(): THREE.Group {
   });
   tag1Geo.rotateZ(Math.PI / 2);
   tag1Geo.translate(TAG1_L / 2, 0, 0);
-  const tag1 = new THREE.Mesh(tag1Geo, bodyWhitePrimary);
+  const tag1 = new THREE.Mesh(tag1Geo, bodyWhiteSecondary);
   tag1.position.set(0, VISOR_TOP[0] - 0.04, VISOR_POS_Z - 0.5);
   g.add(tag1);
 
@@ -92,7 +93,7 @@ export function buildCockpit(): THREE.Group {
   });
   tag2Geo.rotateX(-Math.PI / 2);
   tag2Geo.rotateY(Math.PI);
-  const tag2 = new THREE.Mesh(tag2Geo, bodyWhitePrimary);
+  const tag2 = new THREE.Mesh(tag2Geo, bodyWhiteSecondary);
   tag2.position.set(0, VISOR_TOP[0] - 0.3, VISOR_POS_Z - 0.3);
   g.add(tag2);
 
@@ -194,7 +195,7 @@ export function buildCockpit(): THREE.Group {
   ];
   const platesR = new THREE.Group();
   platesR.name = "visorPlatesR";
-  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_TOP, 0.3), bodyWhitePrimary));
+  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_TOP, 0.3), bodyWhiteSecondary));
   platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_MID, 0.15), bodyWhitePrimary));
   g.add(platesR);
   const platesL = platesR.clone();

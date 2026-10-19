@@ -1,15 +1,17 @@
 import * as THREE from "three";
 import {
   bodyGreyPrimary,
+  bodyGreySecondary,
+  bodyWhitePrimary,
   bodyWhiteSecondary,
   engineAccentOrange,
-  engineDuctSecondary,
   engineIntakeBlack,
   engineMetalPrimary,
   engineMetalSecondary,
+  glassLens,
   glowExhaustPurple,
   glowFanCyan,
-} from "../agawata.js";
+} from "../../materials/palette.js";
 
 export const TURBINE_SCALE = 1.3;
 export const TURBINE_TILT_DEG = 16;
@@ -178,7 +180,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.43, 0.75],
     ],
     48,
-    bodyWhiteSecondary,
+    bodyWhitePrimary,
     true,
   );
 
@@ -191,7 +193,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.59, 0.99],
     ],
     48,
-    bodyGreyPrimary,
+    bodyGreySecondary,
     true,
   );
 
@@ -203,7 +205,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.41, 0.46],
     ],
     48,
-    bodyWhiteSecondary,
+    engineMetalSecondary,
   );
 
   // turbine front duct decor pieces
@@ -211,14 +213,14 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
   const TABS = 16;
   for (let i = 0; i < TABS; i++) {
     const a = (i / TABS) * Math.PI * 2;
-    const tab = new THREE.Mesh(tabGeo, engineDuctSecondary);
+    const tab = new THREE.Mesh(tabGeo, engineMetalSecondary);
     tab.position.set(x + Math.cos(a) * 0.345, y + Math.sin(a) * 0.345, cz + 0.6);
     tab.rotation.z = a;
     tilt.add(tab);
   }
 
   // turbine front duct ring
-  makeLatheZ(makeRing(0.41, 0.56, 0.025, 0.035, 12), 36, engineIntakeBlack);
+  makeLatheZ(makeRing(0.41, 0.56, 0.025, 0.035, 12), 36, engineMetalSecondary);
 
   // turbine front duct
   makeLatheZ(
@@ -235,7 +237,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.3, 0.46],
     ],
     32,
-    bodyGreyPrimary,
+    engineMetalSecondary,
   );
   makeLatheZ(
     [
@@ -256,7 +258,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.0, 0.875],
     ],
     24,
-    engineMetalSecondary,
+    glassLens,
   );
 
   // turbine back duct

@@ -9,7 +9,7 @@ import {
   engineDuctSecondary,
   engineIntakeBlack,
   engineMetalSecondary,
-} from "../agawata.js";
+} from "../../materials/palette.js";
 
 export function buildTail(): THREE.Group {
   const g = new THREE.Group();
@@ -68,12 +68,12 @@ export function buildTail(): THREE.Group {
     ...toV3(roofRing2, -3.4),
     ...toV3(roofRing3, -4.2),
   ]);
-  const roofMesh = new THREE.Mesh(roofGeo, bodyWhitePrimary);
+  const roofMesh = new THREE.Mesh(roofGeo, bodyGreyPrimary);
   g.add(roofMesh);
 
   // roof tip
   const roofTipGeo = new THREE.CylinderGeometry(0.4, 0.5, 0.1, 24, 1, false, Math.PI / 2, Math.PI);
-  const roofTipMesh = new THREE.Mesh(roofTipGeo, bodyWhitePrimary);
+  const roofTipMesh = new THREE.Mesh(roofTipGeo, bodyGreyPrimary);
   roofTipMesh.position.set(0, 2.95, -4.2);
   g.add(roofTipMesh);
 
@@ -96,7 +96,7 @@ export function buildTail(): THREE.Group {
     bevelSegments: 1,
   });
   tagGeo.rotateX(-Math.PI / 2);
-  const tagMesh = new THREE.Mesh(tagGeo, bodyWhitePrimary);
+  const tagMesh = new THREE.Mesh(tagGeo, bodyWhiteSecondary);
   tagMesh.position.set(0, 2.95, -3.1);
   g.add(tagMesh);
 
