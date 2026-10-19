@@ -10,7 +10,7 @@ import {
   metalSecondary,
   glassLens,
 } from "../../materials/palette.js";
-import { GLOW_LIGHTS, glowExhaustPurple, glowFanCyan, makeGlowLight } from "../../materials/glow.js";
+import { GLOW_LIGHTS, glowExhaustPurple, glowRotorCyan, makeGlowLight } from "../../materials/glow.js";
 
 export const TURBINE_SCALE = 1.3;
 export const TURBINE_TILT_DEG = 16;
@@ -244,7 +244,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.0, 0.46],
     ],
     32,
-    glowFanCyan,
+    glowRotorCyan,
   );
   makeLatheZ(
     [
@@ -292,8 +292,8 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
   g.add(engineGlow);
 
   const exhaustGlow = makeGlowLight("engineGlowRear", GLOW_LIGHTS.engineRear);
-  exhaustGlow.position.set(x, y, cz - 1.1);
-  g.add(exhaustGlow);
+  exhaustGlow.position.set(x, y, cz - 0.8 * S + 0.03);
+  tilt.add(exhaustGlow);
 
   return g;
 }

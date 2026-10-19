@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ductPrimary, ductSecondary, metalPrimary, metalSecondary } from "../../materials/palette.js";
-import { GLOW_LIGHTS, glowFanCyan, makeGlowLight } from "../../materials/glow.js";
+import { GLOW_LIGHTS, glowRotorCyan, makeGlowLight } from "../../materials/glow.js";
 import { ROTOR_X, WING_TILT_DEG, wingRotorMount } from "./wing.js";
 
 export function buildRotor(side: 1 | -1): THREE.Group {
@@ -81,7 +81,7 @@ export function buildRotor(side: 1 | -1): THREE.Group {
       [1.43, -0.03],
     ],
     48,
-    glowFanCyan,
+    glowRotorCyan,
   );
 
   // inner decor

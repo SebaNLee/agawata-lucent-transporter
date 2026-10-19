@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { SCHEME, makeSurface } from "./palette.js";
 
 // materials
-export const glowFanCyan = makeSurface({
+export const glowRotorCyan = makeSurface({
   color: SCHEME.glowCyan,
   finish: "satin",
   emissive: SCHEME.glowCyanEmissive,
@@ -21,20 +21,6 @@ export const glowExhaustPurple = makeSurface({
   opacity: 0.55,
   side: THREE.DoubleSide,
 });
-export const glowMarkerAmber = makeSurface({
-  color: SCHEME.glowAmber,
-  finish: "satin",
-  emissive: SCHEME.glowAmberEmissive,
-  emissiveIntensity: 2.2,
-});
-export const glowNavGreen = makeSurface({
-  color: SCHEME.glowGreen,
-  finish: "satin",
-  emissive: SCHEME.glowGreenEmissive,
-  emissiveIntensity: 2.0,
-});
-
-/** Emisivo reforzado de los mini-motores del tren: no alumbra alrededor, solo quema. */
 export const glowThrusterPurpleStrong = makeSurface({
   color: SCHEME.glowViolet,
   finish: "satin",
@@ -58,6 +44,7 @@ export const GLOW_LIGHTS = {
   engineFront: { color: SCHEME.glowCyanEmissive, intensity: 15, distance: 6, decay: 2 },
   engineRear: { color: SCHEME.glowVioletEmissive, intensity: 18, distance: 6, decay: 2 },
   rotor: { color: SCHEME.glowCyanEmissive, intensity: 10, distance: 4, decay: 2 },
+  miniThruster: { color: SCHEME.glowVioletEmissive, intensity: 3.3, distance: 3, decay: 2 },
 } as const satisfies Record<string, GlowLightPreset>;
 
 export function makeGlowLight(name: string, preset: GlowLightPreset): THREE.PointLight {

@@ -8,7 +8,7 @@ import {
   metalSecondary,
   metalPrimary,
 } from "../../materials/palette.js";
-import { glowThrusterPurpleStrong } from "../../materials/glow.js";
+import { GLOW_LIGHTS, glowThrusterPurpleStrong, makeGlowLight } from "../../materials/glow.js";
 
 const toV3 = (pts: ReadonlyArray<ReadonlyArray<number>>, z: number): THREE.Vector3[] =>
   pts.map(([x, y]) => new THREE.Vector3(x, y, z));
@@ -237,8 +237,12 @@ function buildThrusterCone(): THREE.Group {
     glowThrusterPurpleStrong,
   );
   exhaustGlow.name = "exhaustGlow";
-  exhaustGlow.position.y = 0.004; // evita z-fighting con el piso del cover
   t.add(exhaustGlow);
+
+  // mini thrusters glow
+  const thrusterGlow = makeGlowLight("thrusterGlow", GLOW_LIGHTS.miniThruster);
+  thrusterGlow.position.set(0, THRUSTER_HEIGHT / 2 - 0.02, 0);
+  t.add(thrusterGlow);
 
   // flutes base
   const flutesBase = new THREE.Mesh(
