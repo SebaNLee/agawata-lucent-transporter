@@ -10,8 +10,6 @@ export const SCHEME = {
 
   // accents
   orange: 0xd2611f,
-  yellow: 0xe3b23c,
-  teal: 0x2f8f8c,
 
   // darks
   trim: 0x343a41,
@@ -31,10 +29,6 @@ export const SCHEME = {
   // glow
   glowCyan: 0x99ddff,
   glowCyanEmissive: 0x55bbee,
-  glowAmber: 0xffcc44,
-  glowAmberEmissive: 0xffaa00,
-  glowGreen: 0x44ff77,
-  glowGreenEmissive: 0x00dd44,
   glowViolet: 0xc9a3ff,
   glowVioletEmissive: 0x8b3fe8,
   orangeEmissive: 0x903300,
@@ -49,15 +43,6 @@ export const LIGHTING = {
   key: 0xffffff,
   rim: 0x8ab6ff,
   fill: 0xffd8b0,
-  gridMajor: 0x555555,
-  gridMinor: 0x333333,
-  debug: 0x00ff00,
-} as const;
-
-// technical view
-export const TECHNICAL_COLORS = {
-  face: 0xe0e0ff,
-  edge: 0x000000,
 } as const;
 
 export type Finish = "matte" | "satin" | "metal";
@@ -79,12 +64,6 @@ export function makeSurface({ finish = "satin", ...overrides }: SurfaceOptions =
   });
 }
 
-export function setFinish(material: THREE.MeshStandardMaterial, finish: Finish): void {
-  material.roughness = FINISH[finish].roughness;
-  material.metalness = FINISH[finish].metalness;
-  material.needsUpdate = true;
-}
-
 // hull
 export const hullWhitePrimary = makeSurface({ color: SCHEME.white, finish: "satin" });
 export const hullWhiteSecondary = makeSurface({ color: SCHEME.whiteAlt, finish: "satin" });
@@ -101,8 +80,6 @@ export const accentOrange = makeSurface({
   emissive: SCHEME.orangeEmissive,
   emissiveIntensity: 0.6,
 });
-export const accentYellow = makeSurface({ color: SCHEME.yellow, finish: "satin" });
-export const accentTeal = makeSurface({ color: SCHEME.teal, finish: "satin" });
 
 // intakes
 export const intakeBlack = makeSurface({ color: SCHEME.intake, finish: "matte" });
