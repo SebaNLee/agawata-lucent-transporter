@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import {
-  bodyBlackPrimary,
-  bodyGreyPrimary,
-  bodyGreySecondary,
-  engineDuctPrimary,
-  engineMetalSecondary,
-  glowExhaustPurple,
-  engineMetalPrimary,
+  hullBlackPrimary,
+  hullGreyPrimary,
+  hullGreySecondary,
+  ductPrimary,
+  metalSecondary,
+  metalPrimary,
 } from "../../materials/palette.js";
+import { glowThrusterPurpleStrong } from "../../materials/glow.js";
 
 const toV3 = (pts: ReadonlyArray<ReadonlyArray<number>>, z: number): THREE.Vector3[] =>
   pts.map(([x, y]) => new THREE.Vector3(x, y, z));
@@ -32,7 +32,7 @@ function buildTailBelly(): THREE.Group {
     ...toV3(tailBellyPrimaryRing0, -1.9),
     ...toV3(tailBellyPrimaryRing1, -4.2),
   ]);
-  const tailBellyPrimary = new THREE.Mesh(tailBellyPrimaryGeo, bodyGreySecondary);
+  const tailBellyPrimary = new THREE.Mesh(tailBellyPrimaryGeo, hullGreySecondary);
   tailBellyPrimary.name = "tailBellyPrimary";
   g.add(tailBellyPrimary);
 
@@ -51,14 +51,14 @@ function buildTailBelly(): THREE.Group {
     ...toV3(tailBellySecondaryRing0, -1.9),
     ...toV3(tailBellySecondaryRing1, -4.2),
   ]);
-  const tailBellySecondary = new THREE.Mesh(tailBellySecondaryGeo, bodyBlackPrimary);
+  const tailBellySecondary = new THREE.Mesh(tailBellySecondaryGeo, hullBlackPrimary);
   tailBellySecondary.name = "tailBellySecondary";
   g.add(tailBellySecondary);
 
   // tail belly tip primary
   const tailBellyPrimaryTip = new THREE.Mesh(
     new THREE.CylinderGeometry(0.4, 0.4, 0.1, 24, 1, false, Math.PI / 2, Math.PI),
-    bodyGreySecondary,
+    hullGreySecondary,
   );
   tailBellyPrimaryTip.name = "tailBellyPrimaryTip";
   tailBellyPrimaryTip.position.set(0, 2.25, -4.2);
@@ -67,7 +67,7 @@ function buildTailBelly(): THREE.Group {
   // tail belly tip secondary
   const tailBellySecondaryTip = new THREE.Mesh(
     new THREE.CylinderGeometry(0.35, 0.35, 0.025, 24, 1, false, Math.PI / 2, Math.PI),
-    bodyBlackPrimary,
+    hullBlackPrimary,
   );
   tailBellySecondaryTip.name = "tailBellySecondaryTip";
   tailBellySecondaryTip.position.set(0, 2.1875, -4.2);
@@ -113,7 +113,7 @@ function buildFuselageBelly(): THREE.Group {
     ...toV3(fuselageBellyRing3, -0.2),
     ...toV3(fuselageBellyRing4, -0.5),
   ]);
-  const fuselageBelly = new THREE.Mesh(fuselageBellyGeo, bodyBlackPrimary);
+  const fuselageBelly = new THREE.Mesh(fuselageBellyGeo, hullBlackPrimary);
   fuselageBelly.name = "fuselageBelly";
   g.add(fuselageBelly);
 
@@ -145,7 +145,7 @@ function buildFuselageBelly(): THREE.Group {
     ...toV3(baseRing2, -0.77),
     ...toV3(baseRing3, -0.2),
   ]);
-  const fuselageTailBelly = new THREE.Mesh(geo, bodyBlackPrimary);
+  const fuselageTailBelly = new THREE.Mesh(geo, hullBlackPrimary);
   fuselageTailBelly.name = "fuselageTailBelly";
   g.add(fuselageTailBelly);
 
@@ -156,7 +156,7 @@ function buildLandingLeg(): THREE.Group {
   const leg = new THREE.Group();
   leg.name = "landingLeg";
 
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.76, 0.05), bodyGreySecondary);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.76, 0.05), hullGreySecondary);
   bar.position.y = 0.38;
   leg.add(bar);
 
@@ -206,7 +206,7 @@ function buildThrusterCone(): THREE.Group {
   }
   const flutes = flutesGeo.toNonIndexed();
   flutes.computeVertexNormals();
-  t.add(new THREE.Mesh(flutes, engineMetalSecondary));
+  t.add(new THREE.Mesh(flutes, metalSecondary));
 
   // flutes top cover
   const flutesTopCover = R2 + FLUTES_DEPTH;
@@ -220,7 +220,7 @@ function buildThrusterCone(): THREE.Group {
         ],
         32,
       ),
-      engineDuctPrimary,
+      ductPrimary,
     ),
   );
 
@@ -234,7 +234,7 @@ function buildThrusterCone(): THREE.Group {
       exhaustGlowPts.map(([r, y]) => new THREE.Vector2(r, y)),
       32,
     ),
-    glowExhaustPurple,
+    glowThrusterPurpleStrong,
   );
   exhaustGlow.name = "exhaustGlow";
   exhaustGlow.position.y = 0.004; // evita z-fighting con el piso del cover
@@ -243,7 +243,7 @@ function buildThrusterCone(): THREE.Group {
   // flutes base
   const flutesBase = new THREE.Mesh(
     new THREE.CylinderGeometry(R1 + FLUTES_DEPTH, R1 + FLUTES_DEPTH, 0.15, 32, 1, true),
-    engineMetalPrimary,
+    metalPrimary,
   );
   t.add(flutesBase);
 
@@ -278,7 +278,7 @@ function buildMiniThrusters(): THREE.Group {
     ...toV3(mountRing1, -2.2),
     ...toV3(mountRing2, -2.6),
   ]);
-  const mount = new THREE.Mesh(mountGeo, bodyGreyPrimary);
+  const mount = new THREE.Mesh(mountGeo, hullGreyPrimary);
   mount.name = "thrustersBase";
   g.add(mount);
 

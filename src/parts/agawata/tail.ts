@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import {
-  bodyBellyDark,
-  bodyGreyPrimary,
-  bodyWhitePrimary,
-  bodyWhiteSecondary,
-  engineDuctPrimary,
-  engineDuctSecondary,
-  engineIntakeBlack,
-  engineMetalSecondary,
+  hullBellyDark,
+  hullGreyPrimary,
+  hullWhitePrimary,
+  hullWhiteSecondary,
+  ductPrimary,
+  ductSecondary,
+  intakeBlack,
+  metalSecondary,
 } from "../../materials/palette.js";
 
 export function buildTail(): THREE.Group {
@@ -17,6 +17,7 @@ export function buildTail(): THREE.Group {
 
   const toV3 = (pts: Array<Array<number>>, z: number): Array<THREE.Vector3> =>
     pts.map(([x, y]) => new THREE.Vector3(x, y, z));
+
   // no main archon point
   // notation: <T tail | R roof><ringNumber><pointNumber>
 
@@ -32,12 +33,12 @@ export function buildTail(): THREE.Group {
   const T23 = [0, 2.3];
   const boomRing1 = [T20, T21, T22, T23, [-T22[0], T22[1]], [-T21[0], T21[1]]];
   const boomGeo = new ConvexGeometry([...toV3(boomRing0, -0.35), ...toV3(boomRing1, -4.2)]);
-  const boomMesh = new THREE.Mesh(boomGeo, bodyWhitePrimary);
+  const boomMesh = new THREE.Mesh(boomGeo, hullWhitePrimary);
   g.add(boomMesh);
 
   // tail tip
   const tailTipGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.6, 24, 1, false, Math.PI / 2, Math.PI);
-  const tailTipMesh = new THREE.Mesh(tailTipGeo, bodyWhitePrimary);
+  const tailTipMesh = new THREE.Mesh(tailTipGeo, hullWhitePrimary);
   tailTipMesh.position.set(0, 2.6, -4.2);
   g.add(tailTipMesh);
 
@@ -68,12 +69,12 @@ export function buildTail(): THREE.Group {
     ...toV3(roofRing2, -3.4),
     ...toV3(roofRing3, -4.2),
   ]);
-  const roofMesh = new THREE.Mesh(roofGeo, bodyGreyPrimary);
+  const roofMesh = new THREE.Mesh(roofGeo, hullGreyPrimary);
   g.add(roofMesh);
 
   // roof tip
   const roofTipGeo = new THREE.CylinderGeometry(0.4, 0.5, 0.1, 24, 1, false, Math.PI / 2, Math.PI);
-  const roofTipMesh = new THREE.Mesh(roofTipGeo, bodyGreyPrimary);
+  const roofTipMesh = new THREE.Mesh(roofTipGeo, hullGreyPrimary);
   roofTipMesh.position.set(0, 2.95, -4.2);
   g.add(roofTipMesh);
 
@@ -96,17 +97,17 @@ export function buildTail(): THREE.Group {
     bevelSegments: 1,
   });
   tagGeo.rotateX(-Math.PI / 2);
-  const tagMesh = new THREE.Mesh(tagGeo, bodyWhiteSecondary);
+  const tagMesh = new THREE.Mesh(tagGeo, hullWhiteSecondary);
   tagMesh.position.set(0, 2.95, -3.1);
   g.add(tagMesh);
 
   // dog-tag antennas and decor
   const TAG_TOP = 3.07;
   const antenna = (x: number, z: number, h: number): void => {
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.05, 12), engineDuctSecondary);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.05, 12), ductSecondary);
     base.position.set(x, TAG_TOP + 0.06, z);
     g.add(base);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, h, 10), engineMetalSecondary);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, h, 10), metalSecondary);
     pole.position.set(x, TAG_TOP + 0.05 + h / 2, z);
     g.add(pole);
   };
@@ -120,7 +121,7 @@ export function buildTail(): THREE.Group {
   flapShape.closePath();
   const flapGeo = new THREE.ExtrudeGeometry(flapShape, { depth: 0.03, bevelEnabled: false });
   flapGeo.rotateY(-Math.PI / 2);
-  const flap = new THREE.Mesh(flapGeo, engineDuctPrimary);
+  const flap = new THREE.Mesh(flapGeo, ductPrimary);
   flap.position.set(0.15, 0, 0.3);
   g.add(flap);
 
@@ -138,10 +139,10 @@ export function buildTail(): THREE.Group {
     ],
     24,
   );
-  const exhaust = new THREE.Mesh(exhaustGeo, engineMetalSecondary);
+  const exhaust = new THREE.Mesh(exhaustGeo, metalSecondary);
   exhaust.position.set(0.2, 2.9, -4.55);
   g.add(exhaust);
-  const exhaustCap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.04, 20), engineIntakeBlack);
+  const exhaustCap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.04, 20), intakeBlack);
   exhaustCap.position.set(0.2, 3.17, -4.55);
   g.add(exhaustCap);
 
@@ -159,13 +160,13 @@ export function buildTail(): THREE.Group {
     const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.05, bevelEnabled: false });
     finGeo.rotateY(-Math.PI / 2);
     finGeo.translate(0.025, 0, 0);
-    const fin = new THREE.Mesh(finGeo, bodyBellyDark);
+    const fin = new THREE.Mesh(finGeo, hullBellyDark);
     finGroup.add(fin);
-    const mastBase = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.1, 12), engineDuctSecondary);
+    const mastBase = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.1, 12), ductSecondary);
     mastBase.position.set(0, 0.15, -0.15);
     finGroup.add(mastBase);
     if (antenna) {
-      const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 8), engineMetalSecondary);
+      const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 8), metalSecondary);
       antenna.position.set(0, 0.35, -0.15);
       finGroup.add(antenna);
     }
@@ -203,9 +204,9 @@ export function buildTail(): THREE.Group {
     const s = new THREE.Group();
     s.name = "tailFinR";
 
-    s.add(new THREE.Mesh(sideFinRectSlab(0.45, 2.95, 0.95, 3.55, 2.5, 0.0533), bodyGreyPrimary));
+    s.add(new THREE.Mesh(sideFinRectSlab(0.45, 2.95, 0.95, 3.55, 2.5, 0.0533), hullGreyPrimary));
 
-    const up = new THREE.Mesh(sideFinRectSlab(0, 2.95, 0.25, 3.55, 0, 0.0533), bodyGreyPrimary);
+    const up = new THREE.Mesh(sideFinRectSlab(0, 2.95, 0.25, 3.55, 0, 0.0533), hullGreyPrimary);
     up.position.set(0.95, 2.5, 0);
     up.rotation.z = 0.69813;
     s.add(up);
@@ -216,7 +217,7 @@ export function buildTail(): THREE.Group {
     upperFin.lineTo(0.45, 3.95);
     upperFin.lineTo(0, 3.75);
     upperFin.closePath();
-    const upper = new THREE.Mesh(sideFinPointsSlab(upperFin, 0, 0.05), bodyWhiteSecondary);
+    const upper = new THREE.Mesh(sideFinPointsSlab(upperFin, 0, 0.05), hullWhiteSecondary);
     upper.position.set(1.14151, 2.6607, 0);
     upper.rotation.z = 1.22173;
     s.add(upper);
@@ -227,7 +228,7 @@ export function buildTail(): THREE.Group {
     lowerFin.lineTo(0.75, 4.15);
     lowerFin.lineTo(0, 3.75);
     lowerFin.closePath();
-    const lower = new THREE.Mesh(sideFinPointsSlab(lowerFin, 0, 0.05), bodyWhiteSecondary);
+    const lower = new THREE.Mesh(sideFinPointsSlab(lowerFin, 0, 0.05), hullWhiteSecondary);
     lower.position.set(1.09151, 2.6807, 0);
     lower.rotation.z = -1.0472;
     s.add(lower);

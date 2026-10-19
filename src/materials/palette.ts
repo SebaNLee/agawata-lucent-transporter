@@ -1,15 +1,17 @@
 import * as THREE from "three";
 
 export const SCHEME = {
-  // base colors
-  base: 0xe9edf0,
-  baseAlt: 0xcfd6dc,
-  primary: 0xced6d8,
-  secondary: 0x8c949c,
-  secondaryDark: 0x6e767e,
-  tertiary: 0xd2611f,
-  tertiaryAlt: 0xe3b23c,
-  tertiaryCool: 0x2f8f8c,
+  // hull
+  white: 0xe9edf0,
+  whiteAlt: 0xcfd6dc,
+  blue: 0xced6d8,
+  grey: 0x8c949c,
+  greyDark: 0x6e767e,
+
+  // accents
+  orange: 0xd2611f,
+  yellow: 0xe3b23c,
+  teal: 0x2f8f8c,
 
   // darks
   trim: 0x343a41,
@@ -22,7 +24,7 @@ export const SCHEME = {
   duct: 0x3a4046,
   ductDark: 0x24282d,
 
-  // crystals
+  // glass
   glass: 0x0b0e12,
   glassLens: 0x123047,
 
@@ -39,8 +41,8 @@ export const SCHEME = {
 } as const;
 
 // scene
-export const SCENE = {
-  background: 0x1a1d24,
+export const LIGHTING = {
+  background: 0x080a0e,
   ambient: 0xffffff,
   hemisphereSky: 0x93b4ff,
   hemisphereGround: 0x241a12,
@@ -83,39 +85,44 @@ export function setFinish(material: THREE.MeshStandardMaterial, finish: Finish):
   material.needsUpdate = true;
 }
 
-export const bodyWhitePrimary = makeSurface({ color: SCHEME.base, finish: "satin" });
-export const bodyWhiteSecondary = makeSurface({ color: SCHEME.baseAlt, finish: "satin" });
-export const bodyBluePrimary = makeSurface({ color: SCHEME.primary, finish: "satin" });
-export const bodyGreyPrimary = makeSurface({ color: SCHEME.secondary, finish: "satin" });
-export const bodyGreySecondary = makeSurface({ color: SCHEME.secondaryDark, finish: "satin" });
+// hull
+export const hullWhitePrimary = makeSurface({ color: SCHEME.white, finish: "satin" });
+export const hullWhiteSecondary = makeSurface({ color: SCHEME.whiteAlt, finish: "satin" });
+export const hullBluePrimary = makeSurface({ color: SCHEME.blue, finish: "satin" });
+export const hullGreyPrimary = makeSurface({ color: SCHEME.grey, finish: "satin" });
+export const hullGreySecondary = makeSurface({ color: SCHEME.greyDark, finish: "satin" });
+export const hullBellyDark = makeSurface({ color: SCHEME.trim, finish: "matte" });
+export const hullBlackPrimary = makeSurface({ color: SCHEME.trimDark, finish: "satin" });
 
-export const engineAccentOrange = makeSurface({
-  color: SCHEME.tertiary,
+// accents
+export const accentOrange = makeSurface({
+  color: SCHEME.orange,
   finish: "satin",
   emissive: SCHEME.orangeEmissive,
   emissiveIntensity: 0.6,
 });
-export const accentYellow = makeSurface({ color: SCHEME.tertiaryAlt, finish: "satin" });
-export const accentTeal = makeSurface({ color: SCHEME.tertiaryCool, finish: "satin" });
+export const accentYellow = makeSurface({ color: SCHEME.yellow, finish: "satin" });
+export const accentTeal = makeSurface({ color: SCHEME.teal, finish: "satin" });
 
-export const bodyBellyDark = makeSurface({ color: SCHEME.trim, finish: "matte" });
-export const bodyBlackPrimary = makeSurface({ color: SCHEME.trimDark, finish: "satin" });
-export const engineIntakeBlack = makeSurface({ color: SCHEME.intake, finish: "matte" });
+// intakes
+export const intakeBlack = makeSurface({ color: SCHEME.intake, finish: "matte" });
 
-export const engineMetalPrimary = makeSurface({ color: SCHEME.metalBright, finish: "metal" });
-export const engineMetalSecondary = makeSurface({ color: SCHEME.metalDark, finish: "metal" });
-export const engineDuctPrimary = makeSurface({
+// metals
+export const metalPrimary = makeSurface({ color: SCHEME.metalBright, finish: "metal" });
+export const metalSecondary = makeSurface({ color: SCHEME.metalDark, finish: "metal" });
+export const ductPrimary = makeSurface({
   color: SCHEME.duct,
   finish: "metal",
   side: THREE.DoubleSide,
 });
-export const engineDuctSecondary = makeSurface({
+export const ductSecondary = makeSurface({
   color: SCHEME.ductDark,
   finish: "metal",
   side: THREE.DoubleSide,
 });
 
-export const glassCanopyPrimary = makeSurface({
+// glass
+export const glassCanopy = makeSurface({
   color: SCHEME.glass,
   finish: "metal",
   roughness: 0.12,
@@ -126,35 +133,4 @@ export const glassLens = makeSurface({
   finish: "metal",
   roughness: 0.1,
   metalness: 0.9,
-});
-
-export const glowFanCyan = makeSurface({
-  color: SCHEME.glowCyan,
-  finish: "satin",
-  emissive: SCHEME.glowCyanEmissive,
-  emissiveIntensity: 1.6,
-  transparent: true,
-  opacity: 0.55,
-  side: THREE.DoubleSide,
-});
-export const glowExhaustPurple = makeSurface({
-  color: SCHEME.glowViolet,
-  finish: "satin",
-  emissive: SCHEME.glowVioletEmissive,
-  emissiveIntensity: 1.6,
-  transparent: true,
-  opacity: 0.55,
-  side: THREE.DoubleSide,
-});
-export const glowMarkerAmber = makeSurface({
-  color: SCHEME.glowAmber,
-  finish: "satin",
-  emissive: SCHEME.glowAmberEmissive,
-  emissiveIntensity: 2.2,
-});
-export const glowNavGreen = makeSurface({
-  color: SCHEME.glowGreen,
-  finish: "satin",
-  emissive: SCHEME.glowGreenEmissive,
-  emissiveIntensity: 2.0,
 });

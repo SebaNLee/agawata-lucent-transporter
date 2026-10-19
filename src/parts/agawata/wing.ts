@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { bodyWhitePrimary } from "../../materials/palette.js";
+import { hullWhitePrimary } from "../../materials/palette.js";
 import { TURBINE_AXIS_Y, TURBINE_AXIS_Z, TURBINE_RADIUS, TURBINE_TILT_DEG } from "./turbine.js";
 
 export const WING_TILT_DEG = TURBINE_TILT_DEG; // TODO en agawata.ts
@@ -160,8 +160,8 @@ export function buildWing(side: 1 | -1): THREE.Group {
   tipTilt.rotation.z = (TIP_TILT_DEG * Math.PI) / 180;
   tilt.add(tipTilt);
 
-  tilt.add(new THREE.Mesh(buildWingMain(), bodyWhitePrimary));
-  tipTilt.add(new THREE.Mesh(buildWingTip(), bodyWhitePrimary));
+  tilt.add(new THREE.Mesh(buildWingMain(), hullWhitePrimary));
+  tipTilt.add(new THREE.Mesh(buildWingTip(), hullWhitePrimary));
 
   if (side < 0) g.scale.x = -1;
   return g;

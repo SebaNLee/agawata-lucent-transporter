@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import {
-  bodyGreySecondary,
-  bodyWhitePrimary,
-  bodyWhiteSecondary,
-  engineDuctSecondary,
-  engineIntakeBlack,
-  engineMetalSecondary,
-  glassCanopyPrimary,
+  hullGreySecondary,
+  hullWhitePrimary,
+  hullWhiteSecondary,
+  ductSecondary,
+  intakeBlack,
+  metalSecondary,
+  glassCanopy,
 } from "../../materials/palette.js";
 
 const VISOR_HW = 0.47;
@@ -48,7 +48,7 @@ export function buildCockpit(): THREE.Group {
     ...toV3(glassRing1, VISOR_Z1),
     ...toV3(glassRing2, VISOR_Z2),
   ]);
-  const glass = new THREE.Mesh(glassGeo, glassCanopyPrimary);
+  const glass = new THREE.Mesh(glassGeo, glassCanopy);
   glass.position.set(0, 0, VISOR_POS_Z);
   g.add(glass);
 
@@ -69,7 +69,7 @@ export function buildCockpit(): THREE.Group {
   });
   tag1Geo.rotateZ(Math.PI / 2);
   tag1Geo.translate(TAG1_L / 2, 0, 0);
-  const tag1 = new THREE.Mesh(tag1Geo, bodyWhiteSecondary);
+  const tag1 = new THREE.Mesh(tag1Geo, hullWhiteSecondary);
   tag1.position.set(0, VISOR_TOP[0] - 0.04, VISOR_POS_Z - 0.5);
   g.add(tag1);
 
@@ -93,17 +93,17 @@ export function buildCockpit(): THREE.Group {
   });
   tag2Geo.rotateX(-Math.PI / 2);
   tag2Geo.rotateY(Math.PI);
-  const tag2 = new THREE.Mesh(tag2Geo, bodyWhiteSecondary);
+  const tag2 = new THREE.Mesh(tag2Geo, hullWhiteSecondary);
   tag2.position.set(0, VISOR_TOP[0] - 0.3, VISOR_POS_Z - 0.3);
   g.add(tag2);
 
   // antenna
   const TAG2_TOP = tag2.position.y + TAG2_H;
   const antennaH = 0.3;
-  const antennaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.05, 12), engineDuctSecondary);
+  const antennaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.05, 12), ductSecondary);
   antennaBase.position.set(-0.09, TAG2_TOP + 0.06, tag2.position.z + 0.1);
   g.add(antennaBase);
-  const antennaPole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, antennaH, 10), engineMetalSecondary);
+  const antennaPole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, antennaH, 10), metalSecondary);
   antennaPole.position.set(-0.09, TAG2_TOP + 0.05 + antennaH / 2, tag2.position.z + 0.1);
   g.add(antennaPole);
 
@@ -121,10 +121,10 @@ export function buildCockpit(): THREE.Group {
     ],
     24,
   );
-  const exhaust = new THREE.Mesh(exhaustGeo, engineMetalSecondary);
+  const exhaust = new THREE.Mesh(exhaustGeo, metalSecondary);
   exhaust.position.set(0.15, TAG2_TOP - 0.1, tag2.position.z + 0.2);
   g.add(exhaust);
-  const exhaustCap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.04, 20), engineIntakeBlack);
+  const exhaustCap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.04, 20), intakeBlack);
   exhaustCap.position.set(0.15, TAG2_TOP + 0.27 - 0.1, tag2.position.z + 0.2);
   g.add(exhaustCap);
 
@@ -134,7 +134,7 @@ export function buildCockpit(): THREE.Group {
     const vb = new THREE.Vector3(b[0], b[1], VISOR_POS_Z + b[2]);
     const dir = new THREE.Vector3().subVectors(vb, va);
     const geo = new THREE.CylinderGeometry(0.02, 0.02, dir.length(), 8);
-    const mesh = new THREE.Mesh(geo, bodyGreySecondary);
+    const mesh = new THREE.Mesh(geo, hullGreySecondary);
     mesh.position.copy(va).add(vb).multiplyScalar(0.5);
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
     return mesh;
@@ -156,7 +156,7 @@ export function buildCockpit(): THREE.Group {
     }
   }
   const joint = (p: Array<number>): void => {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), bodyGreySecondary);
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), hullGreySecondary);
     mesh.position.set(p[0], p[1], VISOR_POS_Z + p[2]);
     g.add(mesh);
   };
@@ -195,8 +195,8 @@ export function buildCockpit(): THREE.Group {
   ];
   const platesR = new THREE.Group();
   platesR.name = "visorPlatesR";
-  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_TOP, 0.3), bodyWhiteSecondary));
-  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_MID, 0.15), bodyWhitePrimary));
+  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_TOP, 0.3), hullWhiteSecondary));
+  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_MID, 0.15), hullWhitePrimary));
   g.add(platesR);
   const platesL = platesR.clone();
   platesL.name = "visorPlatesL";

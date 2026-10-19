@@ -1,17 +1,16 @@
 import * as THREE from "three";
 import {
-  bodyGreyPrimary,
-  bodyGreySecondary,
-  bodyWhitePrimary,
-  bodyWhiteSecondary,
-  engineAccentOrange,
-  engineIntakeBlack,
-  engineMetalPrimary,
-  engineMetalSecondary,
+  hullGreyPrimary,
+  hullGreySecondary,
+  hullWhitePrimary,
+  hullWhiteSecondary,
+  accentOrange,
+  intakeBlack,
+  metalPrimary,
+  metalSecondary,
   glassLens,
-  glowExhaustPurple,
-  glowFanCyan,
 } from "../../materials/palette.js";
+import { GLOW_LIGHTS, glowExhaustPurple, glowFanCyan, makeGlowLight } from "../../materials/glow.js";
 
 export const TURBINE_SCALE = 1.3;
 export const TURBINE_TILT_DEG = 16;
@@ -102,7 +101,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.4, 0.15],
     ],
     36,
-    bodyWhiteSecondary,
+    hullWhiteSecondary,
     y,
     cz,
     HULL_X,
@@ -116,7 +115,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.25, 0.3],
     ],
     36,
-    engineIntakeBlack,
+    intakeBlack,
     y,
     cz,
     HULL_X,
@@ -130,7 +129,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.3, 0.4],
     ],
     36,
-    bodyGreyPrimary,
+    hullGreyPrimary,
     y,
     cz,
     HULL_X,
@@ -144,7 +143,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.34, 0.4],
     ],
     36,
-    engineAccentOrange,
+    accentOrange,
     y,
     cz,
     HULL_X,
@@ -158,7 +157,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.38, 0.65],
     ],
     36,
-    bodyWhiteSecondary,
+    hullWhiteSecondary,
     y,
     cz,
     HULL_X,
@@ -180,7 +179,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.43, 0.75],
     ],
     48,
-    bodyWhitePrimary,
+    hullWhitePrimary,
     true,
   );
 
@@ -193,7 +192,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.59, 0.99],
     ],
     48,
-    bodyGreySecondary,
+    hullGreySecondary,
     true,
   );
 
@@ -205,7 +204,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.41, 0.46],
     ],
     48,
-    engineMetalSecondary,
+    metalSecondary,
   );
 
   // turbine front duct decor pieces
@@ -213,14 +212,14 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
   const TABS = 16;
   for (let i = 0; i < TABS; i++) {
     const a = (i / TABS) * Math.PI * 2;
-    const tab = new THREE.Mesh(tabGeo, engineMetalSecondary);
+    const tab = new THREE.Mesh(tabGeo, metalSecondary);
     tab.position.set(x + Math.cos(a) * 0.345, y + Math.sin(a) * 0.345, cz + 0.6);
     tab.rotation.z = a;
     tilt.add(tab);
   }
 
   // turbine front duct ring
-  makeLatheZ(makeRing(0.41, 0.56, 0.025, 0.035, 12), 36, engineMetalSecondary);
+  makeLatheZ(makeRing(0.41, 0.56, 0.025, 0.035, 12), 36, metalSecondary);
 
   // turbine front duct
   makeLatheZ(
@@ -229,7 +228,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.0, 0.4],
     ],
     32,
-    engineIntakeBlack,
+    intakeBlack,
   );
   makeLatheZ(
     [
@@ -237,7 +236,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.3, 0.46],
     ],
     32,
-    engineMetalSecondary,
+    metalSecondary,
   );
   makeLatheZ(
     [
@@ -272,7 +271,7 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
       [0.44, -1.02],
     ],
     36,
-    engineIntakeBlack,
+    intakeBlack,
     true,
   );
   makeLatheZ(
@@ -285,7 +284,16 @@ export function buildTurbine(side: 1 | -1): THREE.Group {
   );
 
   // turbine back ring
-  makeLatheZ(makeRing(0.14, -1.12, 0.025, 0.025, 14), 36, engineMetalPrimary);
+  makeLatheZ(makeRing(0.14, -1.12, 0.025, 0.025, 14), 36, metalPrimary);
+
+  // turbine glow
+  const engineGlow = makeGlowLight("engineGlowFront", GLOW_LIGHTS.engineFront);
+  engineGlow.position.set(x, y, cz + 1.1);
+  g.add(engineGlow);
+
+  const exhaustGlow = makeGlowLight("engineGlowRear", GLOW_LIGHTS.engineRear);
+  exhaustGlow.position.set(x, y, cz - 1.1);
+  g.add(exhaustGlow);
 
   return g;
 }

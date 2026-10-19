@@ -1,11 +1,6 @@
 import * as THREE from "three";
-import {
-  engineDuctPrimary,
-  engineDuctSecondary,
-  engineMetalPrimary,
-  engineMetalSecondary,
-  glowFanCyan,
-} from "../../materials/palette.js";
+import { ductPrimary, ductSecondary, metalPrimary, metalSecondary } from "../../materials/palette.js";
+import { GLOW_LIGHTS, glowFanCyan, makeGlowLight } from "../../materials/glow.js";
 import { ROTOR_X, WING_TILT_DEG, wingRotorMount } from "./wing.js";
 
 export function buildRotor(side: 1 | -1): THREE.Group {
@@ -22,6 +17,16 @@ export function buildRotor(side: 1 | -1): THREE.Group {
   fan.rotation.x = (WING_TILT_DEG * Math.PI) / 180;
   fan.scale.set(ROTOR_SCALE, ROTOR_SCALE / ROTOR_FLAT, ROTOR_SCALE);
   g.add(fan);
+
+  // rotor glow
+  for (const [name, yLocal] of [
+    ["rotorGlowTop", 0.7],
+    ["rotorGlowBottom", -0.7],
+  ] as const) {
+    const light = makeGlowLight(name, GLOW_LIGHTS.rotor);
+    light.position.set(0, yLocal, 0);
+    fan.add(light);
+  }
 
   const makePointsLathe = (
     profile: Array<[number, number]>,
@@ -64,7 +69,7 @@ export function buildRotor(side: 1 | -1): THREE.Group {
   coverSketch.lineTo(1.3, COVER_TOP_Y);
   coverSketch.lineTo(1.2, COVER_TOP_Y);
   coverSketch.closePath();
-  makeShapeLathe(coverSketch, 48, engineDuctPrimary, true);
+  makeShapeLathe(coverSketch, 48, ductPrimary, true);
 
   // outer blue ring
   makePointsLathe(
@@ -89,8 +94,8 @@ export function buildRotor(side: 1 | -1): THREE.Group {
     [1.1, 0.49],
     [0.3, 0.01],
   ];
-  makePointsLathe(FLOOR, 48, engineDuctSecondary, inner);
-  makePointsLathe(mirrorProfile(FLOOR), 48, engineDuctSecondary, inner);
+  makePointsLathe(FLOOR, 48, ductSecondary, inner);
+  makePointsLathe(mirrorProfile(FLOOR), 48, ductSecondary, inner);
 
   // central isle
   const hubSketch = new THREE.Shape();
@@ -107,8 +112,8 @@ export function buildRotor(side: 1 | -1): THREE.Group {
       ([r, y]) => new THREE.Vector2(r, y),
     ),
   );
-  makeShapeLathe(hubSketch, 32, engineMetalPrimary, false, inner);
-  makeShapeLathe(hubMirrorSketch, 32, engineMetalPrimary, false, inner);
+  makeShapeLathe(hubSketch, 32, metalPrimary, false, inner);
+  makeShapeLathe(hubMirrorSketch, 32, metalPrimary, false, inner);
 
   // top ring
   const TOP_RING: Array<[number, number]> = [
@@ -117,8 +122,8 @@ export function buildRotor(side: 1 | -1): THREE.Group {
     [1.2, 0.7],
     [1.1, 0.7],
   ];
-  makePointsLathe(TOP_RING, 48, engineMetalSecondary, inner);
-  makePointsLathe(mirrorProfile(TOP_RING), 48, engineMetalSecondary, inner);
+  makePointsLathe(TOP_RING, 48, metalSecondary, inner);
+  makePointsLathe(mirrorProfile(TOP_RING), 48, metalSecondary, inner);
 
   // top cover ring
   const TOP_COVER_RING: Array<[number, number]> = [
@@ -127,8 +132,8 @@ export function buildRotor(side: 1 | -1): THREE.Group {
     [1.15, 0.7],
     [1.05, 0.5],
   ];
-  makePointsLathe(TOP_COVER_RING, 48, engineMetalSecondary, inner);
-  makePointsLathe(mirrorProfile(TOP_COVER_RING), 48, engineMetalSecondary, inner);
+  makePointsLathe(TOP_COVER_RING, 48, metalSecondary, inner);
+  makePointsLathe(mirrorProfile(TOP_COVER_RING), 48, metalSecondary, inner);
 
   // bottom ring
   const BOTTOM_RING: Array<[number, number]> = [
@@ -137,8 +142,8 @@ export function buildRotor(side: 1 | -1): THREE.Group {
     [0.55, 0.1],
     [0.4, 0.1],
   ];
-  makePointsLathe(BOTTOM_RING, 48, engineMetalSecondary, inner);
-  makePointsLathe(mirrorProfile(BOTTOM_RING), 48, engineMetalSecondary, inner);
+  makePointsLathe(BOTTOM_RING, 48, metalSecondary, inner);
+  makePointsLathe(mirrorProfile(BOTTOM_RING), 48, metalSecondary, inner);
 
   // outer vertical decors
   const placeRadial = (
@@ -164,7 +169,7 @@ export function buildRotor(side: 1 | -1): THREE.Group {
   for (const s of [1, -1] as const) {
     for (let i = 0; i < FINS; i++) {
       const a = (i / FINS) * Math.PI * 2;
-      placeRadial(new THREE.Mesh(finGeo, engineMetalSecondary), a, 1.115, s * 0.45, 0, inner);
+      placeRadial(new THREE.Mesh(finGeo, metalSecondary), a, 1.115, s * 0.45, 0, inner);
     }
   }
 
@@ -175,7 +180,7 @@ export function buildRotor(side: 1 | -1): THREE.Group {
   for (const s of [1, -1] as const) {
     for (let i = 0; i < PETALS; i++) {
       const a = (i / PETALS) * Math.PI * 2;
-      const petal = new THREE.Mesh(petalGeo, engineMetalSecondary);
+      const petal = new THREE.Mesh(petalGeo, metalSecondary);
       petal.position.set(Math.cos(a) * 0.7, s * 0.25, Math.sin(a) * 0.7);
       petal.rotation.set(0, -a, s * SLOPE);
       inner.add(petal);
@@ -211,7 +216,7 @@ export function buildRotor(side: 1 | -1): THREE.Group {
   });
   clampGeo.translate(0, 0, -CLAMP_W / 2);
   for (let i = 0; i < CLAMPS; i++) {
-    placeRadial(new THREE.Mesh(clampGeo, engineMetalPrimary), (i / CLAMPS) * Math.PI * 2, 0, 0);
+    placeRadial(new THREE.Mesh(clampGeo, metalPrimary), (i / CLAMPS) * Math.PI * 2, 0, 0);
   }
 
   return g;
