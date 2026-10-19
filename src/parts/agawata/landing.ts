@@ -6,6 +6,7 @@ import {
   bodyGreySecondary,
   engineDuctPrimary,
   engineMetalSecondary,
+  glowExhaustPurple,
 } from "../agawata.js";
 
 const toV3 = (pts: ReadonlyArray<ReadonlyArray<number>>, z: number): THREE.Vector3[] =>
@@ -221,6 +222,22 @@ function buildThrusterCone(): THREE.Group {
       engineDuctPrimary,
     ),
   );
+
+  // exhaust glow
+  const exhaustGlowPts: Array<[number, number]> = [
+    [0.0, THRUSTER_HEIGHT / 2],
+    [flutesTopCover * 0.5, THRUSTER_HEIGHT / 2],
+  ];
+  const exhaustGlow = new THREE.Mesh(
+    new THREE.LatheGeometry(
+      exhaustGlowPts.map(([r, y]) => new THREE.Vector2(r, y)),
+      32,
+    ),
+    glowExhaustPurple,
+  );
+  exhaustGlow.name = "exhaustGlow";
+  exhaustGlow.position.y = 0.004; // evita z-fighting con el piso del cover
+  t.add(exhaustGlow);
 
   // flutes base
   const flutesBase = new THREE.Mesh(
