@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { HANGAR_COLORS } from "./colors.js";
-import { createSurfaceBatch, type SurfaceBatch, type SurfaceOptions } from "./surfaceBatch.js";
+import { HANGAR_COLORS } from "./materials/palette.js";
+import { createHangarSurfaceBatch, type HangarSurfaceBatch, type HangarSurfaceOptions } from "./surfaceBatch.js";
 
 export const PLATFORM = {
   radius: 6.6,
@@ -17,12 +17,12 @@ export const PLATFORM = {
 export const PLATFORM_TOP = 0.86;
 
 function addDisc(
-  batch: SurfaceBatch,
+  batch: HangarSurfaceBatch,
   radius: number,
   height: number,
   chamfer: number,
   centerY: number,
-  options: SurfaceOptions,
+  options: HangarSurfaceOptions,
 ): void {
   const half = height / 2;
   const c = Math.max(0, Math.min(chamfer, radius * 0.98, half * 0.98));
@@ -51,7 +51,7 @@ function addDisc(
 }
 
 export function buildPlatform(): THREE.Group {
-  const batch = createSurfaceBatch();
+  const batch = createHangarSurfaceBatch();
 
   const baseTop = PLATFORM_TOP - PLATFORM.height;
   addDisc(
@@ -60,12 +60,11 @@ export function buildPlatform(): THREE.Group {
     PLATFORM.baseHeight,
     PLATFORM.baseChamfer,
     baseTop - PLATFORM.sink - PLATFORM.baseHeight / 2,
-    { color: HANGAR_COLORS.platformBase, finish: "matte", metalness: 0.7, roughness: 0.9 },
+    { color: HANGAR_COLORS.platformBase, metalness: 0.7, roughness: 0.9 },
   );
 
   addDisc(batch, PLATFORM.radius, PLATFORM.height, PLATFORM.chamfer, PLATFORM_TOP - PLATFORM.height / 2, {
     color: HANGAR_COLORS.platform,
-    finish: "matte",
     metalness: 0.8,
     roughness: 0.9,
   });

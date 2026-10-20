@@ -1,11 +1,11 @@
 import * as THREE from "three";
 
-import { HANGAR_COLORS } from "./colors.js";
+import { HANGAR_COLORS } from "./materials/palette.js";
 
 export type LightCenters = ReadonlyArray<readonly [number, number]>;
 
 const SPOT = {
-  intensity: 600,
+  intensity: 1200,
   distance: 60,
   decay: 2,
   angle: Math.PI / 5,

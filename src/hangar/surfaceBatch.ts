@@ -1,19 +1,19 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { makeSurface, type Finish } from "../materials/palette.js";
-import { HANGAR_COLORS } from "./colors.js";
 
-export interface SurfaceOptions {
+import { HANGAR_COLORS } from "./materials/palette.js";
+
+/** Acabado de un sólido del hangar: color, emisión y respuesta a la luz. */
+export interface HangarSurfaceOptions {
   color?: number;
-  finish?: Finish;
   roughness?: number;
   metalness?: number;
   emissive?: number;
   emissiveIntensity?: number;
 }
 
-export interface SurfaceBatch {
-  solid(geometry: THREE.BufferGeometry, options?: SurfaceOptions): void;
+export interface HangarSurfaceBatch {
+  solid(geometry: THREE.BufferGeometry, options?: HangarSurfaceOptions): void;
   line(a: THREE.Vector3, b: THREE.Vector3, color?: number): void;
   build(name?: string): THREE.Group;
 }
@@ -24,21 +24,14 @@ const plain = (geometry: THREE.BufferGeometry): THREE.BufferGeometry => {
   return normalized;
 };
 
-const materialKey = (options: SurfaceOptions): string =>
-  [
-    options.color,
-    options.finish,
-    options.roughness,
-    options.metalness,
-    options.emissive,
-    options.emissiveIntensity,
-  ].join("|");
+const materialKey = (options: HangarSurfaceOptions): string =>
+  [options.color, options.roughness, options.metalness, options.emissive, options.emissiveIntensity].join("|");
 
-export function createSurfaceBatch(): SurfaceBatch {
-  const fills = new Map<string, { options: SurfaceOptions; geometries: THREE.BufferGeometry[] }>();
+export function createHangarSurfaceBatch(): HangarSurfaceBatch {
+  const fills = new Map<string, { options: HangarSurfaceOptions; geometries: THREE.BufferGeometry[] }>();
   const lines = new Map<number, number[]>();
 
-  const solid = (geometry: THREE.BufferGeometry, options: SurfaceOptions = {}): void => {
+  const solid = (geometry: THREE.BufferGeometry, options: HangarSurfaceOptions = {}): void => {
     const normalized = plain(geometry);
     const key = materialKey(options);
 
@@ -70,22 +63,18 @@ export function createSurfaceBatch(): SurfaceBatch {
         continue;
       }
 
-      const parameters: THREE.MeshStandardMaterialParameters = {
+      const material = new THREE.MeshStandardMaterial({
         color: options.color ?? HANGAR_COLORS.wall,
+        roughness: options.roughness ?? 0.6,
+        metalness: options.metalness ?? 0.4,
         emissive: options.emissive ?? 0x000000,
         emissiveIntensity: options.emissiveIntensity ?? 1,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1,
-      };
-      if (options.roughness !== undefined) {
-        parameters.roughness = options.roughness;
-      }
-      if (options.metalness !== undefined) {
-        parameters.metalness = options.metalness;
-      }
+      });
+      material.polygonOffset = true;
+      material.polygonOffsetFactor = 1;
+      material.polygonOffsetUnits = 1;
 
-      group.add(new THREE.Mesh(merged, makeSurface({ finish: options.finish ?? "satin", ...parameters })));
+      group.add(new THREE.Mesh(merged, material));
     }
 
     for (const [color, positions] of lines) {

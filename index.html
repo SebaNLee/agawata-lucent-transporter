@@ -6,13 +6,66 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>orbital-shipyard</title>
     <style>
+      html,
       body {
         margin: 0;
+        height: 100%;
+        overflow: hidden;
+        font-family: monospace, sans-serif;
+      }
+
+      #app {
+        position: fixed;
+        inset: 0;
+      }
+
+      #app canvas {
+        display: block;
+      }
+
+      #walk-hint {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+      }
+
+      #walk-hint[hidden] {
+        display: none;
+      }
+
+      #walk-hint .card {
+        padding: 0.8rem 1rem;
+        border: 1px solid grey;
+        border-radius: 0.6rem;
+        background: black;
+        color: white;
+        font-size: 0.8rem;
+        text-align: center;
+        backdrop-filter: blur(8px);
+      }
+
+      #walk-hint strong,
+      #walk-hint span {
+        display: block;
+      }
+
+      #walk-hint span {
+        margin-top: 0.2rem;
+        color: grey;
+        font-size: 0.7rem;
       }
     </style>
   </head>
   <body>
     <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="walk-hint" hidden>
+      <div class="card">
+        <strong>FIRST PERSON</strong>
+        <span>Move with WASD, Esc to quit</span>
+      </div>
+    </div>
+    <script type="module" src="/src/entries/app.ts"></script>
   </body>
 </html>

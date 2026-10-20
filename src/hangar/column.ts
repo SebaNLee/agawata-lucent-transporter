@@ -1,8 +1,8 @@
-import { ExtrudeGeometry, Shape, Vector2, type BufferGeometry } from "three";
+import * as THREE from "three";
 
-import { chamferedBox } from "../geometry/chamfer.js";
-import { HANGAR_COLORS } from "./colors.js";
-import type { SurfaceBatch, SurfaceOptions } from "./surfaceBatch.js";
+import { chamferGeometry } from "./geometry/chamfer.js";
+import { HANGAR_COLORS } from "./materials/palette.js";
+import type { HangarSurfaceBatch, HangarSurfaceOptions } from "./surfaceBatch.js";
 
 export const COLUMN = {
   protrusion: 1.6,
@@ -24,28 +24,6 @@ export const COLUMN = {
   },
   positions: [-13, 0, 13],
 } as const;
-
-function extrudedProfile(
-  points: ReadonlyArray<readonly [number, number]>,
-  length: number,
-  bevel = 0.16,
-): BufferGeometry {
-  const b = Math.max(0, Math.min(bevel, length / 2 - 1e-3));
-  const shape = new Shape(points.map(([x, y]) => new Vector2(x, y)));
-
-  const geometry = new ExtrudeGeometry(shape, {
-    depth: length - 2 * b,
-    bevelEnabled: b > 0,
-    bevelThickness: b,
-    bevelSize: b,
-    bevelSegments: 1,
-    steps: 1,
-    curveSegments: 1,
-  });
-
-  geometry.translate(0, 0, b);
-  return geometry;
-}
 
 function columnProfile(height: number): Array<[number, number]> {
   const chamfer = COLUMN.protrusion - COLUMN.base;
@@ -70,8 +48,8 @@ function columnProfile(height: number): Array<[number, number]> {
 }
 
 function addRibLights(
-  batch: SurfaceBatch,
-  place: (geometry: BufferGeometry) => BufferGeometry,
+  batch: HangarSurfaceBatch,
+  place: (geometry: THREE.BufferGeometry) => THREE.BufferGeometry,
   y0: number,
   y1: number,
 ): void {
@@ -82,46 +60,49 @@ function addRibLights(
   const halfY = height / 2;
   const halfZ = width / 2;
 
-  const frameOptions: SurfaceOptions = {
+  const frameOptions: HangarSurfaceOptions = {
     color: HANGAR_COLORS.beam,
-    finish: "metal",
     metalness: 0.7,
     roughness: 0.5,
   };
-  const lightOptions: SurfaceOptions = {
+  const lightOptions: HangarSurfaceOptions = {
     color: HANGAR_COLORS.glowCool,
-    emissive: HANGAR_COLORS.glowCoolEmissive,
+    emissive: HANGAR_COLORS.glowCool,
     emissiveIntensity,
-    finish: "matte",
+    roughness: 0.85,
+    metalness: 0,
   };
 
   const barX = face - depth / 2;
   for (const sign of [1, -1] as const) {
     batch.solid(
-      place(chamferedBox(depth, frame, width, chamfer).translate(barX, centerY + sign * (halfY - frame / 2), 0)),
+      place(chamferGeometry(depth, frame, width, chamfer).translate(barX, centerY + sign * (halfY - frame / 2), 0)),
       frameOptions,
     );
     batch.solid(
-      place(chamferedBox(depth, height, frame, chamfer).translate(barX, centerY, sign * (halfZ - frame / 2))),
+      place(chamferGeometry(depth, height, frame, chamfer).translate(barX, centerY, sign * (halfZ - frame / 2))),
       frameOptions,
     );
   }
 
   const panelX = face + rise - depth / 2;
   batch.solid(
-    place(chamferedBox(depth, height - 2 * frame, width - 2 * frame, chamfer).translate(panelX, centerY, 0)),
+    place(chamferGeometry(depth, height - 2 * frame, width - 2 * frame, chamfer).translate(panelX, centerY, 0)),
     lightOptions,
   );
 }
 
-export function buildColumns(batch: SurfaceBatch, side: 1 | -1, wallX: number, height: number): void {
+export function buildColumns(batch: HangarSurfaceBatch, side: 1 | -1, wallX: number, height: number): void {
   const profile = columnProfile(height);
+  const bevel = Math.max(0, Math.min(COLUMN.bevel, COLUMN.width / 2 - 1e-3));
+  const shape = new THREE.Shape(profile.map(([x, y]) => new THREE.Vector2(x, y)));
+  const depth = COLUMN.width - 2 * bevel;
   const span = COLUMN.ribs * COLUMN.ribHeight + (COLUMN.ribs - 1) * COLUMN.gap;
   const start = (height - span) / 2;
   const pitch = COLUMN.ribHeight + COLUMN.gap;
 
   for (const z of COLUMN.positions) {
-    const place = (geometry: BufferGeometry): BufferGeometry => {
+    const place = (geometry: THREE.BufferGeometry): THREE.BufferGeometry => {
       if (side > 0) {
         geometry.rotateY(Math.PI);
         geometry.translate(wallX, 0, z);
@@ -131,9 +112,17 @@ export function buildColumns(batch: SurfaceBatch, side: 1 | -1, wallX: number, h
       return geometry;
     };
 
-    const body = extrudedProfile(profile, COLUMN.width, COLUMN.bevel);
-    body.translate(0, 0, -COLUMN.width / 2);
-    batch.solid(place(body), { color: HANGAR_COLORS.column, finish: "metal", roughness: 0.35, metalness: 0.85 });
+    const body = new THREE.ExtrudeGeometry(shape, {
+      depth,
+      bevelEnabled: bevel > 0,
+      bevelThickness: bevel,
+      bevelSize: bevel,
+      bevelSegments: 1,
+      steps: 1,
+      curveSegments: 1,
+    });
+    body.translate(0, 0, bevel - COLUMN.width / 2);
+    batch.solid(place(body), { color: HANGAR_COLORS.column, roughness: 0.85, metalness: 0.15 });
 
     for (let i = 0; i < COLUMN.ribs; i++) {
       const y0 = start + i * pitch;
