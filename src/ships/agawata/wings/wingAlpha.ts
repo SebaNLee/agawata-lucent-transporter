@@ -5,12 +5,34 @@ import { hullWhitePrimary } from "../../materials/surfaces.js";
 import type { PartVariant, Side } from "../../core/types.js";
 import type { WingParams } from "../../core/params.js";
 import { pointsAtX } from "../../geometry/points.js";
+import { buildWeaponAlphaCannon } from "../weapons/weaponAlpha.js";
 import { buildRotor } from "./rotor.js";
 import { WING_TILT_RAD, engineAlphaTiltPosition } from "./configs.js";
 
 const TIP_X = 4.8;
 const TIP_HINGE_Y = 2.1;
 const TIP_TILT_DEG = -8;
+
+// Puntos de montaje de armas: M8 en el ala principal y T2 en la punta móvil.
+const WING_WEAPON_MOUNTS = [{ id: "M8", x: 4.8, y: 2, z: 2.4 }] as const;
+const TIP_WEAPON_MOUNTS = [{ id: "T2", x: 1.65, y: -0.15, z: 0.7 }] as const;
+
+function buildWeapons(
+  name: string,
+  mounts: ReadonlyArray<{ id: string; x: number; y: number; z: number }>,
+): THREE.Group {
+  const g = new THREE.Group();
+  g.name = name;
+
+  for (const mount of mounts) {
+    const weapon = buildWeaponAlphaCannon();
+    weapon.name = `weapon${mount.id}`;
+    weapon.position.set(mount.x, mount.y, mount.z);
+    g.add(weapon);
+  }
+
+  return g;
+}
 
 function buildWingGeometry(side: Side): THREE.Group {
   const g = new THREE.Group();
@@ -137,8 +159,8 @@ function buildWingGeometry(side: Side): THREE.Group {
   tipTilt.rotation.z = (TIP_TILT_DEG * Math.PI) / 180;
   tilt.add(tipTilt);
 
-  tilt.add(new THREE.Mesh(buildWingMain(), hullWhitePrimary));
-  tipTilt.add(new THREE.Mesh(buildWingTip(), hullWhitePrimary));
+  tilt.add(new THREE.Mesh(buildWingMain(), hullWhitePrimary), buildWeapons("wingWeapons", WING_WEAPON_MOUNTS));
+  tipTilt.add(new THREE.Mesh(buildWingTip(), hullWhitePrimary), buildWeapons("tipWeapons", TIP_WEAPON_MOUNTS));
 
   if (side < 0) g.scale.x = -1;
   return g;
