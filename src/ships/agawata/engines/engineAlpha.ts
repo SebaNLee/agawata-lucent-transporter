@@ -14,11 +14,7 @@ import type { PartVariant, Side } from "../../core/types.js";
 import type { EngineParams } from "../../core/params.js";
 import { SHIP_GLOW_LIGHTS, glowExhaustPurple, glowRotorCyan, makeGlowLight } from "../../materials/glow.js";
 
-export const ENGINE_SCALE = 1.3;
-export const ENGINE_TILT_DEG = 16;
-export const ENGINE_AXIS_Y = 2.15;
-export const ENGINE_AXIS_Z = 0.8;
-export const ENGINE_RADIUS = 0.69 * ENGINE_SCALE;
+import { ENGINE_SCALE, ENGINE_TILT_DEG, ENGINE_AXIS_Y, ENGINE_AXIS_Z } from "../wings/config.js";
 
 export function buildEngineAlpha(side: Side): THREE.Group {
   const g = new THREE.Group();

@@ -6,7 +6,7 @@ import type { PartVariant, Side } from "../../core/types.js";
 import type { WingParams } from "../../core/params.js";
 import { pointsAtX } from "../../geometry/points.js";
 import { buildRotor } from "./rotor.js";
-import { WING_TILT_RAD, engineAlphaTiltPosition } from "./configs.js";
+import { WING_TILT_RAD, ROTOR_X, ROTOR_MOUNT_Y, ROTOR_Z, tiltPosition } from "./config.js";
 
 const TIP_X = 4.8;
 const TIP_HINGE_Y = 2.1;
@@ -18,7 +18,7 @@ function buildWingGeometry(side: Side): THREE.Group {
   const tilt = new THREE.Group();
   tilt.name = "tilt";
   tilt.rotation.x = WING_TILT_RAD;
-  tilt.position.copy(engineAlphaTiltPosition());
+  tilt.position.copy(tiltPosition());
   g.add(tilt);
 
   const buildWingMain = (): THREE.BufferGeometry => {
@@ -150,7 +150,13 @@ export function buildWingAlpha(side: Side): THREE.Group {
 
   const wing = buildWingGeometry(side);
   wing.name = "wingSurface";
-  g.add(wing, buildRotor(side));
+
+  const tiltPos = tiltPosition();
+  const rotorMount = new THREE.Vector3(ROTOR_X, ROTOR_MOUNT_Y, ROTOR_Z)
+    .applyAxisAngle(new THREE.Vector3(1, 0, 0), WING_TILT_RAD)
+    .add(tiltPos);
+
+  g.add(wing, buildRotor(side, { y: rotorMount.y, z: rotorMount.z }));
 
   return g;
 }

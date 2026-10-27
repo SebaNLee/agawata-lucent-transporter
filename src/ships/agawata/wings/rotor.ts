@@ -5,15 +5,14 @@ import { lathePoints, latheShape } from "../../geometry/lathe.js";
 import { mirrorProfile } from "../../geometry/mirror.js";
 import { placeRadial } from "../../geometry/radial.js";
 import type { Side } from "../../core/types.js";
-import { ROTOR_X, WING_TILT_DEG, wingRotorMount } from "./configs.js";
+import { ROTOR_X, WING_TILT_DEG } from "./config.js";
 
-export function buildRotor(side: Side): THREE.Group {
+export function buildRotor(side: Side, mount: { y: number; z: number }): THREE.Group {
   const g = new THREE.Group();
   g.name = side > 0 ? "rotorR" : "rotorL";
   const cx = side * ROTOR_X;
   const ROTOR_SCALE = 0.75;
   const ROTOR_FLAT = 1.5;
-  const mount = wingRotorMount();
 
   const fan = new THREE.Group();
   fan.name = "fan";
