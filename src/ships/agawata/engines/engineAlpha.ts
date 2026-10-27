@@ -14,7 +14,7 @@ import type { PartVariant, Side } from "../../core/types.js";
 import type { EngineParams } from "../../core/params.js";
 import { SHIP_GLOW_LIGHTS, glowExhaustPurple, glowRotorCyan, makeGlowLight } from "../../materials/glow.js";
 
-import { ENGINE_SCALE, ENGINE_TILT_DEG, ENGINE_AXIS_Y, ENGINE_AXIS_Z } from "../wings/config.js";
+import { ENGINE_SCALE, ENGINE_TILT_ANGLE_DEG, ENGINE_MOUNT_Y, ENGINE_MOUNT_Z } from "../wings/config.js";
 
 export function buildEngineAlpha(side: Side): THREE.Group {
   const g = new THREE.Group();
@@ -27,13 +27,13 @@ export function buildEngineAlpha(side: Side): THREE.Group {
 
   // turbine coords
   const x = side * (CONTACT_X + STANDOFF);
-  const y = ENGINE_AXIS_Y;
-  const cz = ENGINE_AXIS_Z;
+  const y = ENGINE_MOUNT_Y;
+  const cz = ENGINE_MOUNT_Z;
   const HULL_X = side * (CONTACT_X - BITE);
   const S = ENGINE_SCALE;
 
   // general tilt
-  const TILT_DEG = ENGINE_TILT_DEG;
+  const TILT_DEG = ENGINE_TILT_ANGLE_DEG;
   const th = THREE.MathUtils.degToRad(TILT_DEG);
   const tilt = new THREE.Group();
   tilt.name = "tilt";
