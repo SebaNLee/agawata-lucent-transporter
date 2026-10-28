@@ -1,19 +1,33 @@
 export interface WingParams {
-  span?: number;
-  sweep?: number;
+  width?: number;
+  curvature?: number;
   thickness?: number;
 }
 
 export interface EngineParams {
-  scale?: number;
+  length?: number;
+  radius?: number;
 }
 
 export interface WeaponParams {
-  count?: number;
+  length?: number;
+  radius?: number;
 }
 
-// TODO more params
+export const WING_BASE_WIDTH = 4.8;
 
-export const DEFAULT_WING_PARAMS: WingParams = {};
-export const DEFAULT_ENGINE_PARAMS: EngineParams = {};
-export const DEFAULT_WEAPON_PARAMS: WeaponParams = {};
+export const DEFAULT_WING_PARAMS: Required<WingParams> = {
+  width: WING_BASE_WIDTH,
+  curvature: 0.35,
+  thickness: 0.2,
+};
+
+export const DEFAULT_ENGINE_PARAMS: Required<EngineParams> = {
+  length: 1,
+  radius: 1,
+};
+
+export const DEFAULT_WEAPON_PARAMS: Required<WeaponParams> = {
+  length: 1,
+  radius: 1,
+};
