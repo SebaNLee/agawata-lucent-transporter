@@ -21,14 +21,14 @@ export interface CameraModeInfo {
 }
 
 export const CAMERA_MODE_INFO: ReadonlyArray<CameraModeInfo> = [
-  { id: "hangar", label: "Hangar orbital control", shortcut: "1" },
-  { id: "ship", label: "Ship orbital control", shortcut: "2" },
+  { id: "hangar", label: "Hangar orbit", shortcut: "1" },
+  { id: "ship", label: "Ship orbit", shortcut: "2" },
   {
     id: "crane",
-    label: "Crane follow",
+    label: "Crane",
     shortcut: "3",
   },
   { id: "pilot", label: "Pilot", shortcut: "4" },
-  { id: "chase", label: "Ship follow", shortcut: "5" },
+  { id: "chase", label: "Chase", shortcut: "5" },
   { id: "walk", label: "First person", shortcut: "6" },
 ];

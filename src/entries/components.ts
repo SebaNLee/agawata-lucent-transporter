@@ -309,7 +309,7 @@ const panel = createComponentsPanel(requireElement("ui"), {
     }
   },
   onBack: () => {
-    window.location.href = "./index.html";
+    window.location.href = import.meta.env.BASE_URL;
   },
 });
 

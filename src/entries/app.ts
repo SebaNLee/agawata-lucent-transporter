@@ -1,9 +1,13 @@
 import * as THREE from "three";
 
+import { createAssemblyDirector } from "../assembly/director.js";
+import { createSpawnPad, isOnSpawnPad, placeOnPad } from "../assembly/spawnPad.js";
+import { buildCrane } from "../crane/crane.js";
 import { HALF_D, HALF_W, WALL } from "../hangar/config.js";
 import { buildExterior } from "../hangar/exterior/index.js";
 import { buildHangar } from "../hangar/hangar.js";
-import { PLATFORM } from "../hangar/platform.js";
+import { PLATFORM, PLATFORM_TOP } from "../hangar/platform.js";
+import { createCraneFollowCamera } from "../scene/cameras/modes/craneFollow.js";
 import { createShipFollowCamera } from "../scene/cameras/modes/shipFollow.js";
 import { createWalkCamera as createWalkCamera } from "../scene/cameras/modes/walk.js";
 import { createHangarOrbitCamera } from "../scene/cameras/modes/hangarOrbit.js";
@@ -12,8 +16,24 @@ import { createShipOrbitCamera } from "../scene/cameras/modes/shipOrbit.js";
 import { createCameraRig } from "../scene/cameras/rig.js";
 import { CAMERA_MODE_INFO } from "../scene/cameras/types.js";
 import { addSceneLights, createRenderer, createScene } from "../scene/setup.js";
-import { buildAgawata } from "../ships/agawata/ship.js";
+import { markShadows } from "../scene/shadows.js";
+import { createLandingGearAnimator } from "../ships/agawata/fuselage/landingGear.js";
+import {
+  AGAWATA_VARIANTS,
+  buildAgawataDetached,
+  seatAgawata,
+  type AgawataBuildOptions,
+} from "../ships/agawata/ship.js";
+import { createShipConfigStore } from "../ships/config.js";
+import type { EngineParams, WeaponParams, WingParams } from "../ships/core/params.js";
 import { getTechnicalView } from "../ships/materials/technicalView.js";
+import { addFrameCorners } from "../ui/dom.js";
+import { createShipPanel, type CameraOption, type ShipPanelState } from "../ui/shipPanel.js";
+import "../ui/styles.css";
+
+type AppPhase = "assembly" | "construction" | "flight";
+
+let appPhase: AppPhase = "assembly";
 
 function requireElement(id: string): HTMLElement {
   const element = document.getElementById(id);
@@ -29,18 +49,35 @@ const app = requireElement("app");
 app.innerHTML = "";
 
 const renderer = createRenderer(app);
-renderer.shadowMap.autoUpdate = false;
 
 const scene = createScene();
 addSceneLights(scene);
 
 scene.add(buildExterior());
 
-const ship = buildAgawata();
-scene.add(buildHangar(ship));
+const assembly = buildAgawataDetached();
+const ship = assembly.root;
+seatAgawata(ship, PLATFORM_TOP);
+const landingGear = createLandingGearAnimator(ship);
+
+const crane = buildCrane();
+const partsGroup = new THREE.Group();
+partsGroup.name = "agawata-parts";
+const spawnPad = createSpawnPad();
+
+for (const part of assembly.parts) {
+  partsGroup.add(part.object);
+  placeOnPad(part.object);
+}
+
+const hangar = buildHangar(ship);
+hangar.add(crane.root, partsGroup, spawnPad.root);
+scene.add(hangar);
 scene.updateMatrixWorld(true);
 
-renderer.shadowMap.needsUpdate = true;
+markShadows(crane.root);
+markShadows(partsGroup);
+markShadows(spawnPad.root, { cast: false });
 
 getTechnicalView(ship).restore(); // TODO debug
 // getTechnicalView(ship).apply(); // TODO debug
@@ -54,19 +91,238 @@ const walkBounds = {
 };
 const platformRadius = PLATFORM.baseRadius + BOUND_PADDING;
 
+const shipOrbit = createShipOrbitCamera(renderer.domElement);
+const craneCamera = createCraneFollowCamera(crane);
+const assemblyStatus = requireElement("assembly-status");
+addFrameCorners(requireElement("assembly-hud"));
+let lastStatus = "";
+
+function refreshAssemblyHud(): void {
+  const sequence = director.sequence;
+  const label = sequence.state === "running" ? "RUNNING" : sequence.state === "paused" ? "PAUSED" : "COMPLETE";
+  const text = `${label} · ${sequence.mounted}/${sequence.total} parts`;
+
+  if (text !== lastStatus) {
+    assemblyStatus.textContent = text;
+    lastStatus = text;
+  }
+}
+
 const cameraRig = createCameraRig(renderer, [
   createHangarOrbitCamera(renderer.domElement),
-  createShipOrbitCamera(renderer.domElement, ship),
+  shipOrbit,
+  craneCamera,
   createPilotCamera(ship),
   createShipFollowCamera(ship),
-  // createCraneFollowCamera(),
   createWalkCamera(renderer.domElement, {
     bounds: walkBounds,
-    blocked: (x, z) => Math.hypot(x, z) < platformRadius,
+    blocked: (x, z) => Math.hypot(x, z) < platformRadius || isOnSpawnPad(x, z, 0.35),
   }),
 ]);
 
+const cameraOptions: readonly CameraOption[] = CAMERA_MODE_INFO.map(({ id, label, shortcut }) => ({
+  id,
+  label,
+  shortcut,
+  enabled: true,
+}));
+
+const configStore = createShipConfigStore(AGAWATA_VARIANTS);
+let previewFrame: number | undefined;
+let pendingPreview: AgawataBuildOptions | undefined;
+
+function cancelPreview(): void {
+  if (previewFrame !== undefined) {
+    cancelAnimationFrame(previewFrame);
+    previewFrame = undefined;
+  }
+  pendingPreview = undefined;
+}
+
+function schedulePreview(options: AgawataBuildOptions): void {
+  pendingPreview = options;
+
+  if (previewFrame !== undefined) {
+    return;
+  }
+
+  previewFrame = requestAnimationFrame(() => {
+    previewFrame = undefined;
+    const next = pendingPreview;
+    pendingPreview = undefined;
+
+    if (next !== undefined && appPhase === "assembly") {
+      director.preview(next);
+    }
+  });
+}
+
+const director = createAssemblyDirector({
+  crane,
+  ship,
+  fuselage: assembly.fuselage,
+  partsGroup,
+  pad: spawnPad,
+  initial: assembly,
+  onStateChange: (state) => {
+    if (state === "running" && appPhase === "assembly") {
+      appPhase = "construction";
+    }
+
+    refreshPhaseHud();
+    syncPanel();
+
+    if (state === "complete" && appPhase === "construction") {
+      enterFlight();
+    }
+  },
+  onPartMounted: () => {
+    refreshAssemblyHud();
+  },
+});
+
+const panel = createShipPanel(requireElement("ui"), {
+  onVariantChange: (family, variantId) => configStore.setVariant(family, variantId),
+  onParamChange: (family, key, value) => configStore.setParam(family, key, value),
+  onGenerate: () => {
+    cancelPreview();
+
+    const config = configStore.get();
+    appPhase = "construction";
+    director.generate({
+      wing: config.wing,
+      engine: config.engine,
+      weapon: config.weapon,
+      wingParams: configStore.getParams("wing") as WingParams,
+      engineParams: configStore.getParams("engine") as EngineParams,
+      weaponParams: configStore.getParams("weapon") as WeaponParams,
+    });
+    configStore.markApplied();
+    refreshPhaseHud();
+    renderer.compile(scene, cameraRig.active.camera);
+  },
+  onPauseToggle: () => {
+    if (director.sequence.state === "running") {
+      director.pause();
+    } else if (director.sequence.state === "paused") {
+      director.resume();
+    }
+  },
+  onComplete: () => director.complete(),
+  onRestart: () => {
+    appPhase = "construction";
+    director.restart();
+    refreshPhaseHud();
+  },
+  onCameraChange: (id) => {
+    cameraRig.switchTo(id);
+  },
+});
+
+function buildPanelState(): ShipPanelState {
+  const config = configStore.get();
+
+  return {
+    status: director.sequence.state,
+    camera: cameraRig.active.id,
+    cameras: cameraOptions,
+    dirty: configStore.isDirty(),
+    config: { wing: config.wing, engine: config.engine, weapon: config.weapon },
+    params: {
+      wing: configStore.getParams("wing"),
+      engine: configStore.getParams("engine"),
+      weapon: configStore.getParams("weapon"),
+    },
+  };
+}
+
+function syncPanel(): void {
+  panel.update(buildPanelState());
+}
+
+function buildConfigOptions() {
+  const config = configStore.get();
+  return {
+    wing: config.wing,
+    engine: config.engine,
+    weapon: config.weapon,
+    wingParams: configStore.getParams("wing") as WingParams,
+    engineParams: configStore.getParams("engine") as EngineParams,
+    weaponParams: configStore.getParams("weapon") as WeaponParams,
+  };
+}
+
+configStore.subscribe(() => {
+  syncPanel();
+
+  if (appPhase !== "assembly") {
+    return;
+  }
+
+  schedulePreview(buildConfigOptions());
+});
+
+const assemblyHud = requireElement("assembly-hud");
+const assemblyHudTitle = assemblyHud.querySelector("strong");
+const assemblySubtitle = requireElement("assembly-subtitle");
+const assemblyControls = requireElement("assembly-controls");
+
+function refreshPhaseHud(): void {
+  const isAssembly = appPhase === "assembly";
+
+  if (assemblyHudTitle !== null) {
+    assemblyHudTitle.textContent = appPhase.toUpperCase();
+  }
+
+  assemblySubtitle.hidden = !isAssembly;
+  assemblyStatus.hidden = isAssembly;
+  assemblyControls.hidden = isAssembly;
+  refreshAssemblyHud();
+}
+
+director.complete();
+refreshPhaseHud();
+syncPanel();
+renderer.compile(scene, cameraRig.active.camera);
+
 const walkHint = requireElement("walk-hint");
+const walkCard = walkHint.querySelector<HTMLElement>(".card");
+
+if (walkCard !== null) {
+  addFrameCorners(walkCard);
+}
+
+const flightHint = requireElement("flight-hint");
+const flightCard = flightHint.querySelector<HTMLElement>(".card");
+if (flightCard !== null) {
+  addFrameCorners(flightCard);
+}
+
+function enterFlight(): void {
+  if (appPhase === "flight") {
+    return;
+  }
+  appPhase = "flight";
+  refreshPhaseHud();
+  cameraRig.switchTo("chase");
+  assemblyHud.hidden = true;
+  requireElement("ui").hidden = true;
+  flightHint.hidden = false;
+}
+
+// El diálogo de vuelo se mantiene visible hasta que se pulse Esc.
+
+function returnToAssembly(): void {
+  if (appPhase !== "flight") {
+    return;
+  }
+  appPhase = "assembly";
+  flightHint.hidden = true;
+  assemblyHud.hidden = false;
+  requireElement("ui").hidden = false;
+  refreshPhaseHud();
+  cameraRig.switchTo("hangar");
+}
 
 function updateWalkHint(): void {
   const isWalkActive = cameraRig.active.id === "walk";
@@ -74,16 +330,70 @@ function updateWalkHint(): void {
 }
 
 cameraRig.onChange(updateWalkHint);
+cameraRig.onChange(syncPanel);
 updateWalkHint();
 
 const shortcuts = new Map(CAMERA_MODE_INFO.map(({ id, shortcut }) => [`Digit${shortcut}`, id]));
+
+function cycleCamera(): void {
+  const modes = cameraRig.modes;
+  const index = modes.findIndex((mode) => mode.id === cameraRig.active.id);
+  const next = modes[(index + 1) % modes.length];
+  cameraRig.switchTo(next.id);
+}
+
 window.addEventListener("keydown", (event) => {
   if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) {
     return;
   }
 
   const target = event.target;
-  if (target instanceof HTMLElement && target.matches("input, select, textarea, [contenteditable='true']")) {
+  if (target instanceof HTMLElement && target.matches("input, select, textarea, button, [contenteditable='true']")) {
+    return;
+  }
+
+  if (event.code === "Escape") {
+    if (appPhase === "flight") {
+      event.preventDefault();
+      returnToAssembly();
+      return;
+    }
+    if (!flightHint.hidden) {
+      flightHint.hidden = true;
+      return;
+    }
+    return;
+  }
+
+  if (event.code === "Space") {
+    event.preventDefault();
+    if (appPhase === "flight") {
+      return;
+    }
+    director.toggle();
+    return;
+  }
+
+  if (event.code === "KeyT") {
+    event.preventDefault();
+    landingGear.toggle();
+    return;
+  }
+
+  if (event.code === "KeyR") {
+    event.preventDefault();
+    if (appPhase === "flight") {
+      returnToAssembly();
+      return;
+    }
+    appPhase = "construction";
+    director.restart();
+    return;
+  }
+
+  if (event.code === "KeyC") {
+    event.preventDefault();
+    cycleCamera();
     return;
   }
 
@@ -112,6 +422,8 @@ window.addEventListener("resize", () => {
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 1 / 60); // max 60FPS
+  director.update(dt);
+  landingGear.update(dt);
   cameraRig.update(dt);
   renderer.render(scene, cameraRig.active.camera);
 });
