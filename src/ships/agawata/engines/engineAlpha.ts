@@ -11,12 +11,12 @@ import {
   glassLens,
 } from "../../materials/surfaces.js";
 import type { PartVariant, Side } from "../../core/types.js";
-import type { EngineParams } from "../../core/params.js";
+import { DEFAULT_ENGINE_PARAMS, type EngineParams } from "../../core/params.js";
 import { SHIP_GLOW_LIGHTS, glowExhaustPurple, glowRotorCyan, makeGlowLight } from "../../materials/glow.js";
 
 import { ENGINE_SCALE, ENGINE_TILT_ANGLE_DEG, ENGINE_MOUNT_Y, ENGINE_MOUNT_Z } from "../wings/config.js";
 
-export function buildEngineAlpha(side: Side): THREE.Group {
+export function buildEngineAlpha(side: Side, params: EngineParams = DEFAULT_ENGINE_PARAMS): THREE.Group {
   const g = new THREE.Group();
   g.name = side > 0 ? "engineR" : "engineL";
 
@@ -64,6 +64,9 @@ export function buildEngineAlpha(side: Side): THREE.Group {
     return mesh;
   };
 
+  const radiusFactor = THREE.MathUtils.clamp(params.radius ?? DEFAULT_ENGINE_PARAMS.radius, 0.6, 1.6);
+  const lengthFactor = THREE.MathUtils.clamp(params.length ?? DEFAULT_ENGINE_PARAMS.length, 0.6, 1.6);
+
   const makeLatheZ = (
     profile: Array<[number, number]>,
     segments: number,
@@ -71,7 +74,7 @@ export function buildEngineAlpha(side: Side): THREE.Group {
     hard = false,
   ): THREE.Mesh => {
     const rows = hard ? profile.flatMap((p, i) => (i > 0 && i < profile.length - 1 ? [p, p] : [p])) : profile;
-    const pts = rows.map(([r, z]) => new THREE.Vector2(r * S, z * S));
+    const pts = rows.map(([r, z]) => new THREE.Vector2(r * S * radiusFactor, z * S * lengthFactor));
     const geo = new THREE.LatheGeometry(pts, segments);
     geo.rotateX(Math.PI / 2);
     const mesh = new THREE.Mesh(geo, material);
@@ -203,6 +206,7 @@ export function buildEngineAlpha(side: Side): THREE.Group {
     ],
     48,
     metalSecondary,
+    false,
   );
 
   // turbine front duct decor pieces
@@ -211,13 +215,17 @@ export function buildEngineAlpha(side: Side): THREE.Group {
   for (let i = 0; i < TABS; i++) {
     const a = (i / TABS) * Math.PI * 2;
     const tab = new THREE.Mesh(tabGeo, metalSecondary);
-    tab.position.set(x + Math.cos(a) * 0.345, y + Math.sin(a) * 0.345, cz + 0.6);
+    tab.position.set(
+      x + Math.cos(a) * 0.345 * radiusFactor,
+      y + Math.sin(a) * 0.345 * radiusFactor,
+      cz + 0.6 * lengthFactor,
+    );
     tab.rotation.z = a;
     tilt.add(tab);
   }
 
   // turbine front duct ring
-  makeLatheZ(makeRing(0.41, 0.56, 0.025, 0.035, 12), 36, metalSecondary);
+  makeLatheZ(makeRing(0.41, 0.56, 0.025, 0.035, 12), 36, metalSecondary, false);
 
   // turbine front duct
   makeLatheZ(
@@ -227,6 +235,7 @@ export function buildEngineAlpha(side: Side): THREE.Group {
     ],
     32,
     intakeBlack,
+    false,
   );
   makeLatheZ(
     [
@@ -235,6 +244,7 @@ export function buildEngineAlpha(side: Side): THREE.Group {
     ],
     32,
     metalSecondary,
+    false,
   );
   makeLatheZ(
     [
@@ -243,6 +253,7 @@ export function buildEngineAlpha(side: Side): THREE.Group {
     ],
     32,
     glowRotorCyan,
+    false,
   );
   makeLatheZ(
     [
@@ -256,6 +267,7 @@ export function buildEngineAlpha(side: Side): THREE.Group {
     ],
     24,
     glassLens,
+    false,
   );
 
   // turbine back duct
@@ -279,23 +291,24 @@ export function buildEngineAlpha(side: Side): THREE.Group {
     ],
     32,
     glowExhaustPurple,
+    false,
   );
 
   // turbine back ring
-  makeLatheZ(makeRing(0.14, -1.12, 0.025, 0.025, 14), 36, metalPrimary);
+  makeLatheZ(makeRing(0.14, -1.12, 0.025, 0.025, 14), 36, metalPrimary, false);
 
   // turbine glow
   const engineGlow = makeGlowLight("engineGlowFront", SHIP_GLOW_LIGHTS.engineFront);
-  engineGlow.position.set(x, y, cz + 1.1);
+  engineGlow.position.set(x, y, cz + 1.1 * lengthFactor);
   g.add(engineGlow);
 
   const exhaustGlow = makeGlowLight("engineGlowRear", SHIP_GLOW_LIGHTS.engineRear);
-  exhaustGlow.position.set(x, y, cz - 0.8 * S + 0.03);
+  exhaustGlow.position.set(x, y, cz - 0.8 * S * lengthFactor + 0.03);
   tilt.add(exhaustGlow);
 
   return g;
 }
 
 export const engineAlpha: PartVariant<EngineParams> = {
-  build: (_params, context) => buildEngineAlpha(context.side),
+  build: (params, context) => buildEngineAlpha(context.side, params),
 };

@@ -97,8 +97,9 @@ function buildFuselageBelly(): THREE.Group {
   const F42 = [0.8, 0.5];
   const F43 = [0, 0.5];
   const fuselageBellyRing4 = [F40, F41, F42, F43, [-F42[0], F42[1]], [-F41[0], F41[1]]];
+  const FRONT_BELLY_Z = 2.5;
   const fuselageBellyGeo = new ConvexGeometry([
-    ...pointsAtZ(fuselageBellyRing0, 2.5),
+    ...pointsAtZ(fuselageBellyRing0, FRONT_BELLY_Z),
     ...pointsAtZ(fuselageBellyRing1, 1.4),
     ...pointsAtZ(fuselageBellyRing2, 0.6),
     ...pointsAtZ(fuselageBellyRing3, -0.2),
@@ -107,6 +108,17 @@ function buildFuselageBelly(): THREE.Group {
   const fuselageBelly = new THREE.Mesh(fuselageBellyGeo, hullBlackPrimary);
   fuselageBelly.name = "fuselageBelly";
   g.add(fuselageBelly);
+
+  // Contactos frontales: labio inferior del ring de z=2.5 (F02 y su espejo).
+  const bellyContactRight = new THREE.Object3D();
+  bellyContactRight.name = "bellyContactR";
+  bellyContactRight.position.set(F02[0], F02[1], FRONT_BELLY_Z);
+  g.add(bellyContactRight);
+
+  const bellyContactLeft = new THREE.Object3D();
+  bellyContactLeft.name = "bellyContactL";
+  bellyContactLeft.position.set(-F02[0], F02[1], FRONT_BELLY_Z);
+  g.add(bellyContactLeft);
 
   // fuselage tail belly
   const K00 = [0, 1.45];

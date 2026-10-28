@@ -8,24 +8,37 @@ import {
   metalSecondary,
 } from "../../materials/surfaces.js";
 import { SHIP_GLOW_LIGHTS, glowExhaustPurple, glowRotorCyan, makeGlowLight } from "../../materials/glow.js";
-import type { EngineParams } from "../../core/params.js";
+import { DEFAULT_ENGINE_PARAMS, type EngineParams } from "../../core/params.js";
 import type { PartVariant, Side } from "../../core/types.js";
 import { ENGINE_MOUNT_Y, ENGINE_MOUNT_Z, ENGINE_SCALE, ENGINE_TILT_ANGLE_DEG } from "../wings/config.js";
 
 const CONTACT_X = 1.25;
 const STANDOFF = 1.5;
 const CENTER_X = CONTACT_X + STANDOFF;
-const WIDTH = 0.81 * ENGINE_SCALE;
-const HEIGHT = 1.1 * ENGINE_SCALE;
+const BASE_WIDTH = 0.81 * ENGINE_SCALE;
+const BASE_HEIGHT = 1.1 * ENGINE_SCALE;
 const LENGTH = 2.1 * ENGINE_SCALE;
 
-export function buildEngineBeta(side: Side): THREE.Group {
+export function buildEngineBeta(side: Side, params: EngineParams = DEFAULT_ENGINE_PARAMS): THREE.Group {
   const group = new THREE.Group();
   group.name = side > 0 ? "engineR" : "engineL";
 
-  const x = side * CENTER_X;
+  const radiusFactor = THREE.MathUtils.clamp(params.radius ?? DEFAULT_ENGINE_PARAMS.radius, 0.6, 1.6);
+  const lengthFactor = THREE.MathUtils.clamp(params.length ?? DEFAULT_ENGINE_PARAMS.length, 0.6, 1.6);
+  const width = BASE_WIDTH * radiusFactor;
+  const height = BASE_HEIGHT * radiusFactor;
+  const length = LENGTH * lengthFactor;
+
   const y = ENGINE_MOUNT_Y;
   const z = ENGINE_MOUNT_Z;
+
+  // El borde exterior queda fijo para no invadir el ala/rotor; el ancho crece
+  // hacia el fuselaje y el puente se recalcula.
+  const outerX = side * (CENTER_X + BASE_WIDTH / 2);
+  const x = outerX - side * (width / 2);
+  const innerX = x - side * (width / 2);
+  const hullX = side * (CONTACT_X + 0.1);
+  const bridgeLength = Math.abs(innerX - hullX) + 0.15;
 
   const th = THREE.MathUtils.degToRad(ENGINE_TILT_ANGLE_DEG);
   const tilt = new THREE.Group();
@@ -48,33 +61,31 @@ export function buildEngineBeta(side: Side): THREE.Group {
     tilt.add(mesh);
   };
 
-  const front = z + LENGTH / 2;
-  const rear = z - LENGTH / 2;
+  const front = z + length / 2;
+  const rear = z - length / 2;
 
   // main engine
-  makeBox("engineBetaShell", [WIDTH, HEIGHT, LENGTH], [x, y, z], hullWhitePrimary);
+  makeBox("engineBetaShell", [width, height, length], [x, y, z], hullWhitePrimary);
 
   // turbine front
-  makeBox("engineBetaIntake", [WIDTH * 0.8, HEIGHT * 0.8, 0.1], [x, y, front], intakeBlack);
-  makeBox("engineBetaIntakeGlow", [WIDTH * 0.5, HEIGHT * 0.5, 0.05], [x, y, front + 0.05], glowRotorCyan);
+  makeBox("engineBetaIntake", [width * 0.8, height * 0.8, 0.1], [x, y, front], intakeBlack);
+  makeBox("engineBetaIntakeGlow", [width * 0.5, height * 0.5, 0.05], [x, y, front + 0.05], glowRotorCyan);
 
   // central ring
-  makeBox("engineBetaMidBand", [WIDTH * 1.01, HEIGHT * 1.01, 0.05], [x, y, z + 0.1], accentOrange);
+  makeBox("engineBetaMidBand", [width * 1.01, height * 1.01, 0.05], [x, y, z + 0.1 * lengthFactor], accentOrange);
 
   // turbine back
-  makeBox("engineBetaRearRing", [WIDTH * 0.9, HEIGHT * 0.9, 0.05], [x, y, rear], metalSecondary);
-  makeBox("engineBetaRearDuct", [WIDTH * 0.7, HEIGHT * 0.7, 0.1], [x, y, rear], intakeBlack);
-  makeBox("engineBetaRearGlow", [WIDTH * 0.4, HEIGHT * 0.4, 0.05], [x, y, rear - 0.05], glowExhaustPurple);
+  makeBox("engineBetaRearRing", [width * 0.9, height * 0.9, 0.05], [x, y, rear], metalSecondary);
+  makeBox("engineBetaRearDuct", [width * 0.7, height * 0.7, 0.1], [x, y, rear], intakeBlack);
+  makeBox(
+    "engineBetaRearGlow",
+    [width * 0.4, height * 0.4, 0.05],
+    [x, y, rear - 0.05 * lengthFactor],
+    glowExhaustPurple,
+  );
 
   // bridge
-  const hullX = side * (CONTACT_X + 0.1);
-  const innerX = side * (CENTER_X - WIDTH / 2);
-  makeBox(
-    "engineBetaBridge",
-    [Math.abs(innerX - hullX) + 0.15, 0.5, 0.6],
-    [(hullX + innerX) / 2, y, z],
-    hullWhiteSecondary,
-  );
+  makeBox("engineBetaBridge", [bridgeLength, 0.5, 0.6], [(hullX + innerX) / 2, y, z], hullWhiteSecondary);
   makeBox("engineBetaBridgeIntake", [0.1, 0.55, 0.65], [hullX, y, z], intakeBlack);
   makeBox("engineBetaBridgeBand", [0.06, 0.5, 0.65], [side * 1.5, y, z], accentOrange);
   makeBox("engineBetaBridgeCollar", [0.05, 0.6, 0.7], [innerX, y, z], metalSecondary);
@@ -92,5 +103,5 @@ export function buildEngineBeta(side: Side): THREE.Group {
 }
 
 export const engineBeta: PartVariant<EngineParams> = {
-  build: (_params, context) => buildEngineBeta(context.side),
+  build: (params, context) => buildEngineBeta(context.side, params),
 };

@@ -10,6 +10,7 @@ import {
   type WingParams,
 } from "../core/params.js";
 import type { Side } from "../core/types.js";
+import { applySupportPose, solveSupportPose, type SupportContact, type SupportRole } from "../geometry/support.js";
 import { buildFuselageAssembly } from "./fuselage/index.js";
 import {
   ENGINE_VARIANTS,
@@ -182,4 +183,68 @@ export function buildAgawata(): THREE.Group {
   return root;
 }
 
-export { seatAgawata } from "./supports.js";
+interface ContactSpec {
+  readonly name: string;
+  readonly role: SupportRole;
+}
+
+const AGAWATA_CONTACTS: readonly ContactSpec[] = [
+  { name: "bellyContactR", role: "front" },
+  { name: "bellyContactL", role: "front" },
+  { name: "landingFootR", role: "rear" },
+  { name: "landingFootL", role: "rear" },
+];
+
+function collectAgawataContacts(ship: THREE.Object3D): SupportContact[] {
+  ship.updateMatrixWorld(true);
+
+  const contacts: SupportContact[] = [];
+
+  for (const spec of AGAWATA_CONTACTS) {
+    const node = ship.getObjectByName(spec.name);
+
+    if (node === undefined) {
+      continue;
+    }
+
+    const world = node.getWorldPosition(new THREE.Vector3());
+    contacts.push({ ...spec, position: ship.worldToLocal(world) });
+  }
+
+  return contacts;
+}
+
+function seatByBounds(ship: THREE.Object3D, planeY: number): void {
+  ship.rotation.x = 0;
+  ship.rotation.z = 0;
+  ship.updateMatrixWorld(true);
+
+  const bounds = new THREE.Box3().setFromObject(ship);
+  if (!Number.isFinite(bounds.min.y)) {
+    return;
+  }
+
+  ship.position.y += planeY - bounds.min.y;
+  ship.updateMatrixWorld(true);
+}
+
+export function seatAgawata(ship: THREE.Object3D, planeY: number): void {
+  if (!Number.isFinite(planeY)) {
+    throw new Error("seatAgawata: planeY must be finite");
+  }
+
+  const contacts = collectAgawataContacts(ship);
+  const hasFront = contacts.some((contact) => contact.role === "front");
+  const hasRear = contacts.some((contact) => contact.role === "rear");
+
+  if (!hasFront || !hasRear) {
+    seatByBounds(ship, planeY);
+    return;
+  }
+
+  try {
+    applySupportPose(ship, solveSupportPose(contacts, planeY));
+  } catch {
+    seatByBounds(ship, planeY);
+  }
+}
