@@ -7,8 +7,11 @@ import {
   ductSecondary,
   intakeBlack,
   metalSecondary,
-  glassCanopy,
+  glassCanopyExterior,
+  glassCanopyInterior,
+  hullBellyDark,
 } from "../../materials/surfaces.js";
+import { emissivePanelWhite } from "../../materials/glow.js";
 import { pointsAtZ } from "../../geometry/points.js";
 
 const VISOR_HW = 0.47;
@@ -46,9 +49,14 @@ export function buildCockpit(): THREE.Group {
     ...pointsAtZ(glassRing1, VISOR_Z1),
     ...pointsAtZ(glassRing2, VISOR_Z2),
   ]);
-  const glass = new THREE.Mesh(glassGeo, glassCanopy);
-  glass.position.set(0, 0, VISOR_POS_Z);
-  g.add(glass);
+  const glassExterior = new THREE.Mesh(glassGeo, glassCanopyExterior);
+  glassExterior.position.set(0, 0, VISOR_POS_Z);
+  glassExterior.renderOrder = 1;
+  g.add(glassExterior);
+  const glassInterior = new THREE.Mesh(glassGeo, glassCanopyInterior);
+  glassInterior.position.set(0, 0, VISOR_POS_Z);
+  glassInterior.renderOrder = 0;
+  g.add(glassInterior);
 
   // dog-tag horizontal
   const TAG1_W = 0.08;
@@ -165,7 +173,7 @@ export function buildCockpit(): THREE.Group {
   }
 
   // side plates
-  const plateGeo = (pts: Array<Array<number>>, depthX: number): THREE.BufferGeometry => {
+  const plateGeo = (pts: Array<Array<number>>, depthX: number, offset: number): THREE.BufferGeometry => {
     const shape = new THREE.Shape();
     shape.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) {
@@ -174,7 +182,7 @@ export function buildCockpit(): THREE.Group {
     shape.closePath();
     const geo = new THREE.ExtrudeGeometry(shape, { depth: depthX, bevelEnabled: false });
     geo.rotateY(-Math.PI / 2);
-    geo.translate(VISOR_HW + depthX, 0, VISOR_POS_Z);
+    geo.translate(VISOR_HW + depthX + offset, 0, VISOR_POS_Z);
     return geo;
   };
   const SIDE_PLATE_TOP = [
@@ -193,21 +201,52 @@ export function buildCockpit(): THREE.Group {
   ];
   const platesR = new THREE.Group();
   platesR.name = "visorPlatesR";
-  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_TOP, 0.3), hullWhiteSecondary));
-  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_MID, 0.15), hullWhitePrimary));
+  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_TOP, 0.3, 0), hullWhiteSecondary));
+  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_MID, 0.15, 0.01), hullWhitePrimary));
   g.add(platesR);
   const platesL = platesR.clone();
   platesL.name = "visorPlatesL";
   platesL.scale.x = -1;
   g.add(platesL);
 
-  // Punto de vista del piloto. La cámara se agrega desde scene/cameras/modes/pilot.ts.
+  // cockpit interior dashboard
+  const dashboard = new THREE.Group();
+  dashboard.name = "dashboard";
+
+  const DASH_W = 0.8;
+  const DASH_H = 0.2;
+  const DASH_D = 0.25;
+  const dashBlock = new THREE.Mesh(new THREE.BoxGeometry(DASH_W, DASH_H, DASH_D), hullBellyDark);
+  dashBlock.name = "dashboardBlock";
+  dashBlock.position.set(0, 0, 0);
+  dashboard.add(dashBlock);
+  dashboard.position.set(0, 1.6, 3.4);
+  dashboard.rotation.x = 0.12;
+  g.add(dashboard);
+
+  // emissive cockpit white decor
+  const EMBEDED_Y = DASH_H / 2 + 0.005;
+  const lines: Array<{ x: number; z: number; w: number }> = [
+    { x: 0.15, z: -0.04, w: 0.4 },
+    { x: 0.2, z: 0, w: 0.3 },
+    { x: 0.2, z: 0.04, w: 0.3 },
+    { x: -0.25, z: 0.04, w: 0.25 },
+    { x: -0.22, z: 0.08, w: 0.3 },
+  ];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    const line = new THREE.Mesh(new THREE.BoxGeometry(l.w, 0.001, 0.0005), emissivePanelWhite);
+    line.name = `dashboardLine${i}`;
+    line.position.set(l.x, EMBEDED_Y, l.z);
+    dashboard.add(line);
+  }
+
+  // cockpit camera mount
   const pilotCameraMount = new THREE.Object3D();
   pilotCameraMount.name = "pilotCameraMount";
-  pilotCameraMount.position.set(0, 1.9, 2.2);
+  pilotCameraMount.position.set(0, 2, 3);
   pilotCameraMount.rotation.y = Math.PI;
   g.add(pilotCameraMount);
 
-  // TODO: modelar el tablero/consola interior visible desde la vista de piloto.
   return g;
 }

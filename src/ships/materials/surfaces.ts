@@ -84,10 +84,19 @@ export const ductSecondary = createShipMaterial({
 });
 
 // glass
-export const glassCanopy = createShipMaterial({
+export const glassCanopyExterior = createShipMaterial({
   color: SHIP_COLORS.glass,
   roughness: 0.12,
   metalness: 0.9,
+});
+export const glassCanopyInterior = createShipMaterial({
+  color: SHIP_COLORS.glass,
+  roughness: 0.1,
+  metalness: 0.1,
+  transparent: true,
+  opacity: 0.6,
+  depthWrite: false,
+  side: THREE.BackSide,
 });
 export const glassLens = createShipMaterial({
   color: SHIP_COLORS.glassLens,

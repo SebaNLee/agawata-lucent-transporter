@@ -35,6 +35,13 @@ export const glowThrusterPurpleStrong = createShipMaterial({
   side: THREE.DoubleSide,
   toneMapped: false,
 });
+export const emissivePanelWhite = createShipMaterial({
+  color: SHIP_COLORS.glowCyan,
+  roughness: 0.85,
+  metalness: 0,
+  emissive: SHIP_COLORS.glowCyanEmissive,
+  emissiveIntensity: 1.6,
+});
 
 // lights
 export interface GlowLightPreset {
