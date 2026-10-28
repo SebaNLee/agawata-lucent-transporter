@@ -12,6 +12,10 @@ export interface SelectOption {
   readonly label: string;
 }
 
+export interface SelectControl extends Control<string> {
+  setOptions(options: ReadonlyArray<SelectOption>): void;
+}
+
 export function createRange(spec: RangeParamSpec, value: number, onChange: (value: number) => void): Control<number> {
   const row = el("label", "ui-range");
   if (spec.pending === true) {
@@ -61,15 +65,27 @@ export function createSelect(
   options: ReadonlyArray<SelectOption>,
   value: string,
   onChange: (value: string) => void,
-): Control<string> {
+): SelectControl {
   const select = el("select", "ui-select");
 
-  for (const option of options) {
-    const node = el("option", undefined, option.label);
-    node.value = option.value;
-    select.append(node);
-  }
+  const renderOptions = (next: ReadonlyArray<SelectOption>): void => {
+    const previous = select.value;
+    select.replaceChildren(
+      ...next.map((option) => {
+        const node = el("option", undefined, option.label);
+        node.value = option.value;
+        return node;
+      }),
+    );
 
+    if (next.some((option) => option.value === previous)) {
+      select.value = previous;
+    } else if (next.length > 0) {
+      select.value = next[0].value;
+    }
+  };
+
+  renderOptions(options);
   select.value = value;
   select.addEventListener("change", () => onChange(select.value));
 
@@ -84,6 +100,7 @@ export function createSelect(
       select.disabled = disabled;
       select.classList.toggle("is-disabled", disabled);
     },
+    setOptions: renderOptions,
   };
 }
 

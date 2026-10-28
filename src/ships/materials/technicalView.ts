@@ -38,8 +38,14 @@ export function getTechnicalView(root: THREE.Object3D): TechnicalView {
 
   const originals = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
   const added: THREE.Object3D[] = [];
+  let active = false;
 
   const enable = () => {
+    if (active) {
+      return;
+    }
+    active = true;
+
     for (const mesh of meshes) {
       originals.set(mesh, mesh.material);
       mesh.material = fillMaterial;
@@ -58,6 +64,11 @@ export function getTechnicalView(root: THREE.Object3D): TechnicalView {
   };
 
   const disable = () => {
+    if (!active) {
+      return;
+    }
+    active = false;
+
     for (const mesh of meshes) {
       const original = originals.get(mesh);
 
@@ -75,6 +86,7 @@ export function getTechnicalView(root: THREE.Object3D): TechnicalView {
     }
 
     added.length = 0;
+    originals.clear();
   };
 
   return {

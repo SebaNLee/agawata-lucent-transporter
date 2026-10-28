@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 const SCENE_LIGHTING = {
   spaceBackground: 0x080e0f,
@@ -9,10 +10,14 @@ const SCENE_LIGHTING = {
 } as const;
 
 export function createRenderer(container: HTMLElement): THREE.WebGLRenderer {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: "high-performance",
+  });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(window.devicePixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
   container.appendChild(renderer.domElement);
   return renderer;
 }
@@ -41,4 +46,33 @@ export function addSceneLights(scene: THREE.Scene): void {
   const fillTop = new THREE.DirectionalLight(SCENE_LIGHTING.fillDirectional, 1.2);
   fillTop.position.set(-2, 12, 12);
   scene.add(fillTop);
+}
+
+export function bindResize(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera): void {
+  window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+}
+
+export function frameObject(
+  camera: THREE.PerspectiveCamera,
+  controls: OrbitControls,
+  object: THREE.Object3D,
+  padding = 1.35,
+): void {
+  object.updateWorldMatrix(true, true);
+  const box = new THREE.Box3().setFromObject(object);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(size.x, size.y, size.z) * 0.5 + 0.25;
+  const distance = (radius * padding) / Math.tan((camera.fov * Math.PI) / 360);
+  const direction = new THREE.Vector3(1, 0.65, 1).normalize();
+  camera.position.copy(center).addScaledVector(direction, distance);
+  camera.near = Math.max(0.01, distance / 100);
+  camera.far = distance * 100;
+  camera.updateProjectionMatrix();
+  controls.target.copy(center);
+  controls.update();
 }

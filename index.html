@@ -22,50 +22,30 @@
       #app canvas {
         display: block;
       }
-
-      #walk-hint {
-        position: fixed;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        pointer-events: none;
-      }
-
-      #walk-hint[hidden] {
-        display: none;
-      }
-
-      #walk-hint .card {
-        padding: 0.8rem 1rem;
-        border: 1px solid grey;
-        border-radius: 0.6rem;
-        background: black;
-        color: white;
-        font-size: 0.8rem;
-        text-align: center;
-        backdrop-filter: blur(8px);
-      }
-
-      #walk-hint strong,
-      #walk-hint span {
-        display: block;
-      }
-
-      #walk-hint span {
-        margin-top: 0.2rem;
-        color: grey;
-        font-size: 0.7rem;
-      }
     </style>
   </head>
   <body>
     <div id="app"></div>
     <div id="walk-hint" hidden>
-      <div class="card">
+      <div class="card ui-frame">
         <strong>FIRST PERSON</strong>
         <span>Move with WASD, Esc to quit</span>
       </div>
     </div>
+    <div id="flight-hint" hidden>
+      <div class="card ui-frame">
+        <strong>FLIGHT</strong>
+        <span>TODO flight</span>
+        <span>Esc to go back</span>
+      </div>
+    </div>
+    <div id="assembly-hud" class="ui-frame">
+      <strong>ASSEMBLY</strong>
+      <span id="assembly-subtitle">Make your ship</span>
+      <span id="assembly-status">Loading...</span>
+      <span id="assembly-controls">Space pause · R restart</span>
+    </div>
+    <aside id="ui" class="ui-frame" aria-label="Panel de configuración"></aside>
     <script type="module" src="/src/entries/app.ts"></script>
   </body>
 </html>
