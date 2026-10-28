@@ -11,7 +11,7 @@ const BODY_CENTER_Z = 0.38;
 
 export function buildWeaponBetaWeapon(): THREE.Group {
   const g = new THREE.Group();
-  g.name = "weaponBetaLance";
+  g.name = "weaponBeta";
 
   g.add(cylinderZ(0.06, 0.06, 0.2, hullGreyPrimary, -0.02, "weaponBetaMount", 8));
   g.add(cylinderZ(0.063, 0.063, 0.028, metalPrimary, 0.09, "weaponBetaMountRing", 8));

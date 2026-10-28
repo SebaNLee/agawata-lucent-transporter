@@ -22,7 +22,7 @@ const BORE_LENGTH = 0.008;
 
 export function buildWeaponAlphaWeapon(): THREE.Group {
   const g = new THREE.Group();
-  g.name = "weaponAlphaCannon";
+  g.name = "weaponAlpha";
 
   g.add(
     cylinderZ(BARREL_RADIUS_MUZZLE, BARREL_RADIUS_BREECH, BARREL_LENGTH, metalSecondary, BARREL_CENTER_Z, "barrel", 8),
