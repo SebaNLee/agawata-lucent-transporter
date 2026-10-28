@@ -11,7 +11,6 @@ const SPOT = {
   angle: Math.PI / 5,
   penumbra: 0.6,
   drop: 0.5,
-  shadow: { mapSize: 1024, near: 1, far: 60, bias: -0.0004, normalBias: 0.05 },
 } as const;
 
 export function buildHangarLights(height: number, centers: LightCenters): THREE.Group {
@@ -29,13 +28,6 @@ export function buildHangarLights(height: number, centers: LightCenters): THREE.
     );
     spot.position.set(x, height - SPOT.drop, z);
     spot.target.position.set(x, 0, z);
-
-    spot.castShadow = true;
-    spot.shadow.mapSize.set(SPOT.shadow.mapSize, SPOT.shadow.mapSize);
-    spot.shadow.camera.near = SPOT.shadow.near;
-    spot.shadow.camera.far = SPOT.shadow.far;
-    spot.shadow.bias = SPOT.shadow.bias;
-    spot.shadow.normalBias = SPOT.shadow.normalBias;
 
     group.add(spot, spot.target);
   }
