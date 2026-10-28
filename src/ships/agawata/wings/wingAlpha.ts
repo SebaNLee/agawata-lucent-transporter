@@ -7,12 +7,13 @@ import type { WingParams } from "../../core/params.js";
 import { pointsAtX } from "../../geometry/points.js";
 import { buildRotor } from "./rotor.js";
 import { WING_TILT_RAD, ROTOR_X, ROTOR_MOUNT_Y, ROTOR_Z, tiltPosition } from "./config.js";
+import { PLANFORM_SCALE_ANCHOR, WING_TOP_Y, applyPlanformScale } from "./planform.js";
 
 const TIP_X = 4.8;
 const TIP_HINGE_Y = 2.1;
 const TIP_TILT_DEG = -8;
 
-function buildWingGeometry(side: Side): THREE.Group {
+function buildWingGeometry(): THREE.Group {
   const g = new THREE.Group();
 
   const tilt = new THREE.Group();
@@ -140,7 +141,6 @@ function buildWingGeometry(side: Side): THREE.Group {
   tilt.add(new THREE.Mesh(buildWingMain(), hullWhitePrimary));
   tipTilt.add(new THREE.Mesh(buildWingTip(), hullWhitePrimary));
 
-  if (side < 0) g.scale.x = -1;
   return g;
 }
 
@@ -148,7 +148,7 @@ export function buildWingAlpha(side: Side): THREE.Group {
   const g = new THREE.Group();
   g.name = side > 0 ? "wingR" : "wingL";
 
-  const wing = buildWingGeometry(side);
+  const wing = buildWingGeometry();
   wing.name = "wingSurface";
 
   const tiltPos = tiltPosition();
@@ -156,7 +156,25 @@ export function buildWingAlpha(side: Side): THREE.Group {
     .applyAxisAngle(new THREE.Vector3(1, 0, 0), WING_TILT_RAD)
     .add(tiltPos);
 
-  g.add(wing, buildRotor(side, { y: rotorMount.y, z: rotorMount.z }));
+  const rotor = buildRotor(1, { y: rotorMount.y, z: rotorMount.z });
+  rotor.name = side > 0 ? "rotorR" : "rotorL";
+
+  const planform = new THREE.Group();
+  planform.name = "wingPlanform";
+  planform.add(wing, rotor);
+
+  const anchor = new THREE.Vector3(PLANFORM_SCALE_ANCHOR[0], WING_TOP_Y, PLANFORM_SCALE_ANCHOR[1])
+    .applyAxisAngle(new THREE.Vector3(1, 0, 0), WING_TILT_RAD)
+    .add(tiltPos);
+  applyPlanformScale(planform, anchor.x, anchor.z);
+
+  const mirror = new THREE.Group();
+  mirror.name = "wingMirror";
+  if (side < 0) {
+    mirror.scale.x = -1;
+  }
+  mirror.add(planform);
+  g.add(mirror);
 
   return g;
 }
