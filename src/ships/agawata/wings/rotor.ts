@@ -5,19 +5,19 @@ import { lathePoints, latheShape } from "../../geometry/lathe.js";
 import { mirrorProfile } from "../../geometry/mirror.js";
 import { placeRadial } from "../../geometry/radial.js";
 import type { Side } from "../../core/types.js";
-import { ROTOR_X, WING_TILT_DEG } from "./config.js";
+import { ROTOR_MOUNT_Y, ROTOR_X, ROTOR_Z } from "./config.js";
 
-export function buildRotor(side: Side, mount: { y: number; z: number }): THREE.Group {
+/** Construye el rotor canónico (lado derecho); el ensamblador lo espeja. */
+export function buildRotor(side: Side, rotorX = ROTOR_X): THREE.Group {
   const g = new THREE.Group();
   g.name = side > 0 ? "rotorR" : "rotorL";
-  const cx = side * ROTOR_X;
+  const cx = rotorX;
   const ROTOR_SCALE = 0.75;
   const ROTOR_FLAT = 1.5;
 
   const fan = new THREE.Group();
   fan.name = "fan";
-  fan.position.set(cx, mount.y, mount.z);
-  fan.rotation.x = (WING_TILT_DEG * Math.PI) / 180;
+  fan.position.set(cx, ROTOR_MOUNT_Y, ROTOR_Z);
   fan.scale.set(ROTOR_SCALE, ROTOR_SCALE / ROTOR_FLAT, ROTOR_SCALE);
   g.add(fan);
 

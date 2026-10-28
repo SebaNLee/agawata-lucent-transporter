@@ -2,187 +2,214 @@ import * as THREE from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { hullWhitePrimary } from "../../materials/surfaces.js";
-import type { PartVariant, Side } from "../../core/types.js";
-import type { WingParams } from "../../core/params.js";
+import type { Side } from "../../core/types.js";
+import { DEFAULT_WING_PARAMS, WING_BASE_WIDTH, type WingParams } from "../../core/params.js";
 import { pointsAtX } from "../../geometry/points.js";
 import { buildRotor } from "./rotor.js";
-import { WING_TILT_RAD, ROTOR_X, ROTOR_MOUNT_Y, ROTOR_Z, tiltPosition } from "./config.js";
-import { PLANFORM_SCALE_ANCHOR, WING_TOP_Y, applyPlanformScale } from "./planform.js";
+import { buildWingAssembly } from "./assembly.js";
+import { ROTOR_X } from "./config.js";
+import { WING_HARDPOINT_NODE, type WingSurfaceBuilder, type WingVariant } from "./types.js";
 
 const TIP_X = 4.8;
 const TIP_HINGE_Y = 2.1;
 const TIP_TILT_DEG = -8;
 
-function buildWingGeometry(): THREE.Group {
+const WING_ROOT_X = 2.1;
+
+function wingWidthFactor(width: number | undefined = WING_BASE_WIDTH): number {
+  return THREE.MathUtils.clamp(width / WING_BASE_WIDTH, 0.65, 1.45);
+}
+
+function scaleWingX(x: number, factor: number): number {
+  return WING_ROOT_X + (x - WING_ROOT_X) * factor;
+}
+
+type SectionPoint = readonly [z: number, y: number];
+type Section = ReadonlyArray<SectionPoint>;
+
+const MAIN_SECTIONS: ReadonlyArray<Section> = [
+  [
+    [-0.8, 2.05],
+    [-1, 2.05],
+    [3.2, 2.05],
+    [3.3, 2.05],
+    [3.2, 1.95],
+  ],
+  [
+    [-1, 2],
+    [-1, 2.1],
+    [3.2, 2.1],
+    [3.3, 2],
+    [3.2, 1.9],
+  ],
+  [
+    [-0.45, 2],
+    [-0.45, 2.1],
+    [3.2, 2.1],
+    [3.3, 2],
+    [3.2, 1.9],
+  ],
+  [
+    [-0.09, 2],
+    [-0.09, 2.1],
+    [2.8, 2.1],
+    [2.9, 2],
+    [2.8, 1.9],
+  ],
+  [
+    [0.04, 2],
+    [0.04, 2.1],
+    [2.35, 2.1],
+    [2.4, 2],
+    [2.35, 1.8],
+  ],
+  [
+    [-0.09, 2],
+    [-0.09, 2.1],
+    [2.35, 2.1],
+    [2.4, 2],
+    [2.1, 1.8],
+  ],
+  [
+    [-0.45, 2],
+    [-0.45, 2.1],
+    [2.35, 2.1],
+    [2.4, 2],
+    [2.1, 1.75],
+  ],
+  [
+    [-1, 2],
+    [-1, 2.1],
+    [2.35, 2.1],
+    [2.4, 2],
+    [2.1, 1.75],
+  ],
+  [
+    [-0.8, 2],
+    [-1, 2.1],
+    [2.35, 2.1],
+    [2.4, 2],
+    [2.1, 1.75],
+  ],
+];
+
+const MAIN_SECTION_X: ReadonlyArray<number> = [2.1, 2.15, 2.6, 3, 3.5, 4, 4.4, 4.55, 4.8];
+
+const TIP_SECTIONS: ReadonlyArray<Section> = [
+  [
+    [-0.8, -0.1],
+    [-1, 0],
+    [2.35, 0],
+    [2.4, -0.1],
+    [2.1, -0.35],
+  ],
+  [
+    [-0.8, -0.1],
+    [-1, 0],
+    [1.85, 0],
+    [1.9, -0.1],
+    [1.6, -0.35],
+  ],
+  [
+    [-0.8, -0.1],
+    [-1, -0.05],
+    [0.65, -0.05],
+    [0.7, -0.15],
+    [0.4, -0.3],
+  ],
+];
+
+const TIP_SECTION_X: ReadonlyArray<number> = [0, 0.7, 1.65];
+
+function transformSection(section: Section, t: number, curvature: number, thicknessFactor: number): SectionPoint[] {
+  const ys = section.map(([, y]) => y);
+  const mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const bow = (curvature - DEFAULT_WING_PARAMS.curvature) * 0.5 * Math.sin(Math.PI * t);
+
+  return section.map(([z, y]) => [z < 0.1 ? z + bow : z, mid + (y - mid) * thicknessFactor]);
+}
+
+function buildWingMain(params: WingParams): THREE.BufferGeometry {
+  const factor = wingWidthFactor(params.width);
+  const curvature = THREE.MathUtils.clamp(params.curvature ?? DEFAULT_WING_PARAMS.curvature, 0, 1);
+  const thicknessFactor = THREE.MathUtils.clamp(
+    (params.thickness ?? DEFAULT_WING_PARAMS.thickness) / DEFAULT_WING_PARAMS.thickness,
+    0.45,
+    1.9,
+  );
+
+  const sections = MAIN_SECTIONS.map((section, index) =>
+    transformSection(section, index / (MAIN_SECTIONS.length - 1), curvature, thicknessFactor),
+  );
+  const xs = MAIN_SECTION_X.map((x) => scaleWingX(x, factor));
+
+  const geometries: THREE.BufferGeometry[] = [];
+  for (let index = 0; index < sections.length - 1; index += 1) {
+    geometries.push(
+      new ConvexGeometry([...pointsAtX(sections[index], xs[index]), ...pointsAtX(sections[index + 1], xs[index + 1])]),
+    );
+  }
+
+  return mergeGeometries(geometries, false)!;
+}
+
+function buildWingTip(params: WingParams): THREE.BufferGeometry {
+  const factor = wingWidthFactor(params.width);
+  const curvature = THREE.MathUtils.clamp(params.curvature ?? DEFAULT_WING_PARAMS.curvature, 0, 1);
+  const thicknessFactor = THREE.MathUtils.clamp(
+    (params.thickness ?? DEFAULT_WING_PARAMS.thickness) / DEFAULT_WING_PARAMS.thickness,
+    0.45,
+    1.9,
+  );
+
+  const sections = TIP_SECTIONS.map((section, index) =>
+    transformSection(section, index / (TIP_SECTIONS.length - 1), curvature, thicknessFactor),
+  );
+  const xs = TIP_SECTION_X.map((x) => x * factor);
+
+  const geometries: THREE.BufferGeometry[] = [];
+  for (let index = 0; index < sections.length - 1; index += 1) {
+    geometries.push(
+      new ConvexGeometry([...pointsAtX(sections[index], xs[index]), ...pointsAtX(sections[index + 1], xs[index + 1])]),
+    );
+  }
+
+  return mergeGeometries(geometries, false)!;
+}
+
+/** Superficie canónica en el frame local del `tilt`; el ensamblador la monta. */
+function buildWingSurface(params: WingParams, side: Side): THREE.Group {
   const g = new THREE.Group();
+  g.name = "wingSurface";
 
-  const tilt = new THREE.Group();
-  tilt.name = "tilt";
-  tilt.rotation.x = WING_TILT_RAD;
-  tilt.position.copy(tiltPosition());
-  g.add(tilt);
-
-  const buildWingMain = (): THREE.BufferGeometry => {
-    const M0 = [
-      [-0.8, 2.05],
-      [-1, 2.05],
-      [3.2, 2.05],
-      [3.3, 2.05],
-      [3.2, 1.95],
-    ];
-    const M1 = [
-      [-1, 2],
-      [-1, 2.1],
-      [3.2, 2.1],
-      [3.3, 2],
-      [3.2, 1.9],
-    ];
-    const M2 = [
-      [-0.45, 2],
-      [-0.45, 2.1],
-      [3.2, 2.1],
-      [3.3, 2],
-      [3.2, 1.9],
-    ];
-    const M3 = [
-      [-0.09, 2],
-      [-0.09, 2.1],
-      [2.8, 2.1],
-      [2.9, 2],
-      [2.8, 1.9],
-    ];
-    const M4 = [
-      [0.04, 2],
-      [0.04, 2.1],
-      [2.35, 2.1],
-      [2.4, 2],
-      [2.35, 1.8],
-    ];
-    const M5 = [
-      [-0.09, 2],
-      [-0.09, 2.1],
-      [2.35, 2.1],
-      [2.4, 2],
-      [2.1, 1.8],
-    ];
-    const M6 = [
-      [-0.45, 2],
-      [-0.45, 2.1],
-      [2.35, 2.1],
-      [2.4, 2],
-      [2.1, 1.75],
-    ];
-    const M7 = [
-      [-1, 2],
-      [-1, 2.1],
-      [2.35, 2.1],
-      [2.4, 2],
-      [2.1, 1.75],
-    ];
-    const M8 = [
-      [-0.8, 2],
-      [-1, 2.1],
-      [2.35, 2.1],
-      [2.4, 2],
-      [2.1, 1.75],
-    ];
-    return mergeGeometries(
-      [
-        new ConvexGeometry([...pointsAtX(M0, 2.1), ...pointsAtX(M1, 2.15)]),
-        new ConvexGeometry([...pointsAtX(M1, 2.15), ...pointsAtX(M2, 2.6)]),
-        new ConvexGeometry([...pointsAtX(M2, 2.6), ...pointsAtX(M3, 3)]),
-        new ConvexGeometry([...pointsAtX(M3, 3), ...pointsAtX(M4, 3.5)]),
-        new ConvexGeometry([...pointsAtX(M4, 3.5), ...pointsAtX(M5, 4)]),
-        new ConvexGeometry([...pointsAtX(M5, 4), ...pointsAtX(M6, 4.4)]),
-        new ConvexGeometry([...pointsAtX(M6, 4.4), ...pointsAtX(M7, 4.55)]),
-        new ConvexGeometry([...pointsAtX(M7, 4.55), ...pointsAtX(M8, 4.8)]),
-      ],
-      false,
-    )!;
-  };
-
-  const buildWingTip = (): THREE.BufferGeometry => {
-    const T0 = [
-      [-0.8, -0.1],
-      [-1, 0],
-      [2.35, 0],
-      [2.4, -0.1],
-      [2.1, -0.35],
-    ];
-    const T1 = [
-      [-0.8, -0.1],
-      [-1, 0],
-      [1.85, 0],
-      [1.9, -0.1],
-      [1.6, -0.35],
-    ];
-    const T2 = [
-      [-0.8, -0.1],
-      [-1, -0.05],
-      [0.65, -0.05],
-      [0.7, -0.15],
-      [0.4, -0.3],
-    ];
-    return mergeGeometries(
-      [
-        new ConvexGeometry([...pointsAtX(T0, 0), ...pointsAtX(T1, 0.7)]),
-        new ConvexGeometry([...pointsAtX(T1, 0.7), ...pointsAtX(T2, 1.65)]),
-      ],
-      false,
-    )!;
-  };
+  const factor = wingWidthFactor(params.width);
 
   const tipTilt = new THREE.Group();
   tipTilt.name = "tipTilt";
-  tipTilt.position.set(TIP_X, TIP_HINGE_Y, 0);
+  tipTilt.position.set(scaleWingX(TIP_X, factor), TIP_HINGE_Y, 0);
   tipTilt.rotation.z = (TIP_TILT_DEG * Math.PI) / 180;
-  tilt.add(tipTilt);
+  g.add(tipTilt);
 
-  tilt.add(new THREE.Mesh(buildWingMain(), hullWhitePrimary));
-  tipTilt.add(new THREE.Mesh(buildWingTip(), hullWhitePrimary));
+  g.add(new THREE.Mesh(buildWingMain(params), hullWhitePrimary));
+  tipTilt.add(new THREE.Mesh(buildWingTip(params), hullWhitePrimary));
 
-  return g;
-}
-
-export function buildWingAlpha(side: Side): THREE.Group {
-  const g = new THREE.Group();
-  g.name = side > 0 ? "wingR" : "wingL";
-
-  const wing = buildWingGeometry();
-  wing.name = "wingSurface";
-
-  const tiltPos = tiltPosition();
-  const rotorMount = new THREE.Vector3(ROTOR_X, ROTOR_MOUNT_Y, ROTOR_Z)
-    .applyAxisAngle(new THREE.Vector3(1, 0, 0), WING_TILT_RAD)
-    .add(tiltPos);
-
-  const rotor = buildRotor(1, { y: rotorMount.y, z: rotorMount.z });
-  rotor.name = side > 0 ? "rotorR" : "rotorL";
-
-  const planform = new THREE.Group();
-  planform.name = "wingPlanform";
-  planform.add(wing, rotor);
-
-  const anchor = new THREE.Vector3(PLANFORM_SCALE_ANCHOR[0], WING_TOP_Y, PLANFORM_SCALE_ANCHOR[1])
-    .applyAxisAngle(new THREE.Vector3(1, 0, 0), WING_TILT_RAD)
-    .add(tiltPos);
-  applyPlanformScale(planform, anchor.x, anchor.z);
-
-  const mirror = new THREE.Group();
-  mirror.name = "wingMirror";
-  if (side < 0) {
-    mirror.scale.x = -1;
-  }
-  mirror.add(planform);
-  g.add(mirror);
+  const rotor = buildRotor(side, scaleWingX(ROTOR_X, factor));
+  g.add(rotor);
 
   return g;
 }
 
-export const wingAlpha: PartVariant<WingParams> = {
-  weaponMountPoints: [
-    { node: "tilt", position: [4.8, 2, 2.4] },
-    { node: "tipTilt", position: [1.65, -0.15, 0.7] },
-  ],
-  build: (_params, context) => buildWingAlpha(context.side),
+const buildSurface: WingSurfaceBuilder<WingParams> = (params, context) => buildWingSurface(params, context.side);
+
+export const wingAlpha: WingVariant<WingParams> = {
+  weaponMountPoints: (params) => {
+    const factor = wingWidthFactor(params.width);
+
+    return [
+      { node: WING_HARDPOINT_NODE, position: [scaleWingX(4.8, factor), 2, 2.4] },
+      { node: "tipTilt", position: [1.65 * factor, -0.15, 0.7] },
+    ];
+  },
+  buildSurface,
+  build: (params, context) => buildWingAssembly(buildSurface, params, context.side),
 };
