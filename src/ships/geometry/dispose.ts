@@ -1,1 +1,15 @@
-// TODO puede llegar a ser necesario si se cambian partes en runtime
+import * as THREE from "three";
+
+export function disposeObject(root: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+
+  root.traverse((object) => {
+    if (object instanceof THREE.Mesh) {
+      geometries.add(object.geometry);
+    }
+  });
+
+  for (const geometry of geometries) {
+    geometry.dispose();
+  }
+}
