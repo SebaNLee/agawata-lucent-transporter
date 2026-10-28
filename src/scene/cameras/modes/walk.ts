@@ -6,7 +6,7 @@ import type { CameraMode } from "../types.js";
 
 const EYE_HEIGHT = 1.7;
 const SPEED = 6;
-const START = [0, EYE_HEIGHT, -16] as const;
+const START = [0, EYE_HEIGHT, 11] as const;
 
 const MOVEMENT_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
 
