@@ -106,7 +106,7 @@ function cladWall(
 }
 
 function buildFloor(add: Add): void {
-  add(chamferGeometry(HANGAR.width + 2 * WALL, WALL, HANGAR.depth + 2 * WALL, HANGAR.chamfer), [0, -WALL / 2, 0], {
+  add(new THREE.BoxGeometry(HANGAR.width + 2 * WALL, WALL, HANGAR.depth + 2 * WALL), [0, -WALL / 2, 0], {
     color: HANGAR_COLORS.floor,
     roughness: 0.9,
     metalness: 0.3,
@@ -118,7 +118,7 @@ function buildSideWalls(add: Add, batch: HangarSurfaceBatch): void {
 
   for (const side of [1, -1] as const) {
     add(
-      chamferGeometry(WALL, HEIGHT, HANGAR.depth, HANGAR.chamfer),
+      new THREE.BoxGeometry(WALL, HEIGHT, HANGAR.depth + 2 * WALL),
       [side * (HALF_W + WALL / 2), HEIGHT / 2, 0],
       SHELL,
     );
@@ -134,11 +134,7 @@ function buildSideWalls(add: Add, batch: HangarSurfaceBatch): void {
 }
 
 function buildBackWall(add: Add, batch: HangarSurfaceBatch): void {
-  add(
-    chamferGeometry(HANGAR.width + 2 * WALL, HEIGHT, WALL, HANGAR.chamfer),
-    [0, HEIGHT / 2, -(HALF_D + WALL / 2)],
-    SHELL,
-  );
+  add(new THREE.BoxGeometry(HANGAR.width + 2 * WALL, HEIGHT, WALL), [0, HEIGHT / 2, -(HALF_D + WALL / 2)], SHELL);
 
   const gaps = gapsBetween(-HALF_W + WALL_EDGE, HALF_W - WALL_EDGE, [], COLUMN_MARGIN);
   const toWorld = (x: number, y: number): THREE.Vector3 => new THREE.Vector3(x, y, -(HALF_D - 0.03));
@@ -155,12 +151,12 @@ function buildFrontWall(add: Add): void {
   const top = HANGAR.windowSill + HANGAR.windowHeight;
 
   add(
-    chamferGeometry(HANGAR.width + 2 * WALL, HANGAR.windowSill + SINK, WALL, HANGAR.chamfer),
+    new THREE.BoxGeometry(HANGAR.width + 2 * WALL, HANGAR.windowSill + SINK, WALL),
     [0, (HANGAR.windowSill - SINK) / 2, FRONT_Z],
     SHELL,
   );
   add(
-    chamferGeometry(HANGAR.width + 2 * WALL, HEIGHT + 0.05 - top, WALL, HANGAR.chamfer),
+    new THREE.BoxGeometry(HANGAR.width + 2 * WALL, HEIGHT + 0.05 - top, WALL),
     [0, (top + HEIGHT + 0.05) / 2, FRONT_Z],
     SHELL,
   );
@@ -168,7 +164,7 @@ function buildFrontWall(add: Add): void {
   const jambWidth = HALF_W + WALL - halfOpening;
   for (const side of [1, -1] as const) {
     add(
-      chamferGeometry(jambWidth, HANGAR.windowHeight + 0.06, WALL, HANGAR.chamfer),
+      new THREE.BoxGeometry(jambWidth, HANGAR.windowHeight + 0.06, WALL),
       [side * (halfOpening + jambWidth / 2), (HANGAR.windowSill + top) / 2, FRONT_Z],
       SHELL,
     );
@@ -213,15 +209,11 @@ function buildFrontWall(add: Add): void {
 }
 
 function buildCeiling(add: Add): void {
-  add(
-    chamferGeometry(HANGAR.width + 2 * WALL, WALL, HANGAR.depth + 2 * WALL, HANGAR.chamfer),
-    [0, HEIGHT + WALL / 2, 0],
-    {
-      color: HANGAR_COLORS.ceiling,
-      metalness: 0.5,
-      roughness: 0.6,
-    },
-  );
+  add(new THREE.BoxGeometry(HANGAR.width + 2 * WALL, WALL, HANGAR.depth + 2 * WALL), [0, HEIGHT + WALL / 2, 0], {
+    color: HANGAR_COLORS.ceiling,
+    metalness: 0.5,
+    roughness: 0.6,
+  });
 
   for (const [x, z] of CEILING_LIGHTS) {
     add(chamferGeometry(3.6, 0.22, 5.4, 0.06), [x, HEIGHT + 0.02, z], {
