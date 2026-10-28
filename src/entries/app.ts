@@ -26,7 +26,6 @@ import {
 } from "../ships/agawata/ship.js";
 import { createShipConfigStore } from "../ships/config.js";
 import type { EngineParams, WeaponParams, WingParams } from "../ships/core/params.js";
-import { getTechnicalView } from "../ships/materials/technicalView.js";
 import { addFrameCorners } from "../ui/dom.js";
 import { createShipPanel, type CameraOption, type ShipPanelState } from "../ui/shipPanel.js";
 import "../ui/styles.css";
@@ -78,9 +77,6 @@ scene.updateMatrixWorld(true);
 markShadows(crane.root);
 markShadows(partsGroup);
 markShadows(spawnPad.root, { cast: false });
-
-getTechnicalView(ship).restore(); // TODO debug
-// getTechnicalView(ship).apply(); // TODO debug
 
 const BOUND_PADDING = 0.25;
 const walkBounds = {
@@ -309,8 +305,6 @@ function enterFlight(): void {
   requireElement("ui").hidden = true;
   flightHint.hidden = false;
 }
-
-// El diálogo de vuelo se mantiene visible hasta que se pulse Esc.
 
 function returnToAssembly(): void {
   if (appPhase !== "flight") {
