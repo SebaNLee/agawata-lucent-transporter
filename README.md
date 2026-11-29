@@ -1,6 +1,8 @@
 # Agawata's Lucent Transporter (NMS) - Three.js
 
-<!-- TODO foto -->
+<!-- TODO short repo description and brief of features -->
+
+<!-- TODO foto / gif features-->
 
 ## Lore
 
