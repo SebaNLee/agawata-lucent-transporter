@@ -15,6 +15,7 @@ import {
 import { UI_FAMILIES, type FamilyId, type ParamValue, type VariantMeta } from "../ships/catalog.js";
 import type { EngineParams, WeaponParams, WingParams } from "../ships/core/params.js";
 import { disposeObject } from "../ships/geometry/dispose.js";
+import { localizePart } from "../ships/geometry/localize.js";
 import { getEdgeView, type EdgeView } from "../ships/materials/edgeView.js";
 import { getTechnicalView, type TechnicalView } from "../ships/materials/technicalView.js";
 import { getWireframeView, type WireframeView } from "../ships/materials/wireframeView.js";
@@ -169,18 +170,6 @@ function currentParams(): Record<string, ParamValue> {
   return params;
 }
 
-function centerOnOrigin(object: THREE.Object3D): THREE.Object3D {
-  // TODO esto no debería existir, es resultado de hardcode
-  // TODO refactor futuro para que las piezas estén en 0,0,0 y se hagan el transpose
-  object.updateWorldMatrix(true, true);
-
-  const center = new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3());
-  object.position.sub(center);
-  object.updateMatrixWorld(true);
-
-  return object;
-}
-
 function clearCurrent(): void {
   wireframeView?.restore();
   wireframeView = null;
@@ -233,7 +222,7 @@ function rebuild(frame: boolean): void {
   clearCurrent();
 
   const option = currentOption();
-  current = centerOnOrigin(option.create(currentParams()));
+  current = localizePart(option.create(currentParams())).object;
   current.name = option.label;
   scene.add(current);
   applyDisplayModes();

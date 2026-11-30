@@ -10,6 +10,7 @@ import {
   type WingParams,
 } from "../core/params.js";
 import type { Side } from "../core/types.js";
+import { localizePart } from "../geometry/localize.js";
 import { applySupportPose, solveSupportPose, type SupportContact, type SupportRole } from "../geometry/support.js";
 import { buildFuselageAssembly } from "./fuselage/index.js";
 import {
@@ -65,7 +66,8 @@ function computePickPoint(object: THREE.Object3D): THREE.Vector3 {
   const hit = raycaster.intersectObject(object, true)[0];
   const top = hit?.point.y ?? bounds.max.y;
 
-  return new THREE.Vector3(center.x, top - PICK_INSET, center.z);
+  const worldPick = new THREE.Vector3(center.x, top - PICK_INSET, center.z);
+  return object.worldToLocal(worldPick);
 }
 
 export interface AgawataPart {
@@ -142,13 +144,13 @@ function buildPart({ kind, side }: ShipMount, options: AgawataBuildOptions): THR
 
 export function buildAgawataParts(options: AgawataBuildOptions = AGAWATA_VARIANTS): AgawataPart[] {
   return SHIP_MOUNTS.map((mount): AgawataPart => {
-    const object = buildPart(mount, options);
+    const { object, anchor } = localizePart(buildPart(mount, options));
 
     return {
       id: partId(mount.kind, mount.side),
       object,
       pickPoint: computePickPoint(object),
-      mount: new THREE.Matrix4(),
+      mount: new THREE.Matrix4().makeTranslation(anchor.x, anchor.y, anchor.z),
     };
   });
 }
@@ -173,8 +175,8 @@ export function mountPart(part: AgawataPart, parent: THREE.Object3D): void {
   applyPartMount(part);
 }
 
-export function buildAgawata(): THREE.Group {
-  const { root, fuselage, parts } = buildAgawataDetached();
+export function buildAgawata(options: AgawataBuildOptions = AGAWATA_VARIANTS): THREE.Group {
+  const { root, fuselage, parts } = buildAgawataDetached(options);
 
   for (const part of parts) {
     mountPart(part, fuselage);
