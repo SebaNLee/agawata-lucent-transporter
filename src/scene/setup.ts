@@ -17,6 +17,8 @@ export function createRenderer(container: HTMLElement): THREE.WebGLRenderer {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(window.devicePixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   container.appendChild(renderer.domElement);
   return renderer;
@@ -32,7 +34,18 @@ export function addSceneLights(scene: THREE.Scene): void {
   scene.add(new THREE.AmbientLight(SCENE_LIGHTING.ambient, 0.1));
 
   const portal = new THREE.DirectionalLight(SCENE_LIGHTING.portalDirectional, 0.8);
-  portal.position.set(0, 6, 36);
+  portal.position.set(-9.4, 12, 36);
+  portal.castShadow = true;
+  portal.shadow.mapSize.set(2048, 2048);
+  portal.shadow.camera.left = -26;
+  portal.shadow.camera.right = 26;
+  portal.shadow.camera.top = 26;
+  portal.shadow.camera.bottom = -26;
+  portal.shadow.camera.near = 1;
+  portal.shadow.camera.far = 80;
+  portal.shadow.bias = -0.0005;
+  portal.shadow.normalBias = 0.03;
+  portal.shadow.camera.updateProjectionMatrix();
   scene.add(portal);
 
   const backroom = new THREE.DirectionalLight(SCENE_LIGHTING.backroomDirectional, 0.8);

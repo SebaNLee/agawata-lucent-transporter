@@ -16,6 +16,7 @@ export interface ShipPanelState {
   readonly camera: CameraModeId;
   readonly cameras: ReadonlyArray<CameraOption>;
   readonly dirty: boolean;
+  readonly interiorLights: boolean;
   readonly config: Readonly<Record<FamilyId, string>>;
   readonly params: Readonly<Record<FamilyId, Readonly<Record<string, ParamValue>>>>;
 }
@@ -28,6 +29,7 @@ export interface ShipPanelActions {
   onComplete(): void;
   onRestart(): void;
   onCameraChange(id: CameraModeId): void;
+  onToggleInteriorLights(): void;
 }
 
 export interface ShipPanel {
@@ -75,7 +77,12 @@ export function createShipPanel(root: HTMLElement, actions: ShipPanelActions): S
 
   const componentsRow = el("div", "ui-actions");
   componentsRow.append(componentsButton.element);
-  body.append(header, separator(), cameraSection, separator(), componentsRow);
+
+  const hangarSection = el("section", "ui-section");
+  const lightsButton = createButton("Interior lights: On", actions.onToggleInteriorLights, { wide: true });
+  hangarSection.append(el("h2", "ui-section__title", "Hangar"), lightsButton.element);
+
+  body.append(header, separator(), cameraSection, separator(), componentsRow, separator(), hangarSection);
 
   const familyViews: FamilyView[] = [];
 
@@ -168,6 +175,8 @@ export function createShipPanel(root: HTMLElement, actions: ShipPanelActions): S
       pauseButton.setLabel(state.status === "paused" ? "Continue" : "Pause");
       completeButton.setDisabled(state.status === "complete");
       restartButton.setDisabled(false);
+      lightsButton.setLabel(state.interiorLights ? "Interior lights: On" : "Interior lights: Off");
+      lightsButton.setActive(state.interiorLights);
 
       dirtyLine.hidden = !state.dirty;
 

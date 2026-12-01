@@ -70,8 +70,8 @@ for (const part of assembly.parts) {
 }
 
 const hangar = buildHangar(ship);
-hangar.add(crane.root, partsGroup, spawnPad.root);
-scene.add(hangar);
+hangar.root.add(crane.root, partsGroup, spawnPad.root);
+scene.add(hangar.root);
 scene.updateMatrixWorld(true);
 
 markShadows(crane.root);
@@ -213,6 +213,10 @@ const panel = createShipPanel(requireElement("ui"), {
   onCameraChange: (id) => {
     cameraRig.switchTo(id);
   },
+  onToggleInteriorLights: () => {
+    hangar.lighting.toggle();
+    syncPanel();
+  },
 });
 
 function buildPanelState(): ShipPanelState {
@@ -223,6 +227,7 @@ function buildPanelState(): ShipPanelState {
     camera: cameraRig.active.id,
     cameras: cameraOptions,
     dirty: configStore.isDirty(),
+    interiorLights: hangar.lighting.enabled,
     config: { wing: config.wing, engine: config.engine, weapon: config.weapon },
     params: {
       wing: configStore.getParams("wing"),

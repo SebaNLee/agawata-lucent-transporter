@@ -221,6 +221,18 @@ function buildCeiling(add: Add): void {
       metalness: 0.7,
       roughness: 0.5,
     });
+  }
+}
+
+/** Paneles emisivos del techo, separados del shell para apagarlos con las luces. */
+export function buildCeilingGlow(): THREE.Group {
+  const batch = createHangarSurfaceBatch();
+  const add: Add = (geometry, position, options) => {
+    geometry.translate(position[0], position[1], position[2]);
+    batch.solid(geometry, options);
+  };
+
+  for (const [x, z] of CEILING_LIGHTS) {
     add(chamferGeometry(2.8, 0.3, 4.6, 0.08), [x, HEIGHT - 0.05, z], {
       color: HANGAR_COLORS.glowCool,
       emissive: HANGAR_COLORS.glowCool,
@@ -229,6 +241,8 @@ function buildCeiling(add: Add): void {
       metalness: 0,
     });
   }
+
+  return batch.build("ceiling-glow");
 }
 
 function buildRails(add: Add): void {

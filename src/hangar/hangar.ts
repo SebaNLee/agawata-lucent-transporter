@@ -2,20 +2,26 @@ import * as THREE from "three";
 
 import { CEILING_LIGHTS, HEIGHT } from "./config.js";
 import { buildShell } from "./shell.js";
-import { buildHangarLights } from "./lights.js";
+import { buildHangarLights, type HangarLighting } from "./lights.js";
 import { buildPlatform } from "./platform.js";
 import { markShadows } from "../scene/shadows.js";
 
-export function buildHangar(ship?: THREE.Object3D): THREE.Group {
-  const group = new THREE.Group();
-  group.name = "hangar";
-  group.add(buildShell(), buildPlatform(), buildHangarLights(HEIGHT, CEILING_LIGHTS));
+export interface Hangar {
+  readonly root: THREE.Group;
+  readonly lighting: HangarLighting;
+}
+
+export function buildHangar(ship?: THREE.Object3D): Hangar {
+  const root = new THREE.Group();
+  root.name = "hangar";
+  const lighting = buildHangarLights(HEIGHT, CEILING_LIGHTS);
+  root.add(buildShell(), buildPlatform(), lighting.root);
 
   if (ship !== undefined) {
-    group.add(ship);
+    root.add(ship);
   }
 
-  markShadows(group);
+  markShadows(root);
 
-  return group;
+  return { root, lighting };
 }

@@ -1,8 +1,16 @@
 import * as THREE from "three";
 
 import { HANGAR_COLORS } from "./materials/palette.js";
+import { buildCeilingGlow } from "./shell.js";
 
 export type LightCenters = ReadonlyArray<readonly [number, number]>;
+
+export interface HangarLighting {
+  readonly root: THREE.Group;
+  readonly enabled: boolean;
+  setEnabled(enabled: boolean): void;
+  toggle(): boolean;
+}
 
 const SPOT = {
   intensity: 1200,
@@ -13,9 +21,9 @@ const SPOT = {
   drop: 0.5,
 } as const;
 
-export function buildHangarLights(height: number, centers: LightCenters): THREE.Group {
-  const group = new THREE.Group();
-  group.name = "hangar-lights";
+export function buildHangarLights(height: number, centers: LightCenters): HangarLighting {
+  const root = new THREE.Group();
+  root.name = "hangar-lights";
 
   for (const [x, z] of centers) {
     const spot = new THREE.SpotLight(
@@ -29,8 +37,26 @@ export function buildHangarLights(height: number, centers: LightCenters): THREE.
     spot.position.set(x, height - SPOT.drop, z);
     spot.target.position.set(x, 0, z);
 
-    group.add(spot, spot.target);
+    root.add(spot, spot.target);
   }
 
-  return group;
+  root.add(buildCeilingGlow());
+
+  let enabled = true;
+  const setEnabled = (next: boolean): void => {
+    enabled = next;
+    root.visible = next;
+  };
+
+  return {
+    root,
+    get enabled(): boolean {
+      return enabled;
+    },
+    setEnabled,
+    toggle(): boolean {
+      setEnabled(!enabled);
+      return enabled;
+    },
+  };
 }
