@@ -9,7 +9,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: page("index.html"),
-        components: page("components/index.html"),
+        app: page("app.html"),
+        components: page("components.html"),
       },
     },
   },

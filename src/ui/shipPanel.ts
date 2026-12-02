@@ -67,7 +67,7 @@ export function createShipPanel(root: HTMLElement, actions: ShipPanelActions): S
   const componentsButton = createButton(
     "Components",
     () => {
-      window.location.href = "./components/";
+      window.location.href = `${import.meta.env.BASE_URL}components.html`;
     },
     {
       variant: "primary",
