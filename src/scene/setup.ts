@@ -48,15 +48,15 @@ export function addSceneLights(scene: THREE.Scene): void {
   portal.shadow.camera.updateProjectionMatrix();
   scene.add(portal);
 
-  const backroom = new THREE.DirectionalLight(SCENE_LIGHTING.backroomDirectional, 0.8);
+  const backroom = new THREE.DirectionalLight(SCENE_LIGHTING.backroomDirectional, 0.6);
   backroom.position.set(10, -4, -12);
   scene.add(backroom);
 
-  const fillLeft = new THREE.DirectionalLight(SCENE_LIGHTING.fillDirectional, 0.8);
+  const fillLeft = new THREE.DirectionalLight(SCENE_LIGHTING.fillDirectional, 0.6);
   fillLeft.position.set(-12, 6, -4);
   scene.add(fillLeft);
 
-  const fillTop = new THREE.DirectionalLight(SCENE_LIGHTING.fillDirectional, 1.2);
+  const fillTop = new THREE.DirectionalLight(SCENE_LIGHTING.fillDirectional, 0.4);
   fillTop.position.set(-2, 12, 12);
   scene.add(fillTop);
 }
