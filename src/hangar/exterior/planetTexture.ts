@@ -1,6 +1,9 @@
 import * as THREE from "three";
+import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 
 const SEED = 22;
+const FBM_OCTAVES = 4;
+const FBM_NORMALIZATION = 0.9375;
 
 const PLANET_TEXTURE = {
   width: 1024,
@@ -13,6 +16,8 @@ type CanvasPair = {
   readonly canvas: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
 };
+
+const perlin = new ImprovedNoise();
 
 function makeCanvas(width: number, height: number): CanvasPair {
   const canvas = document.createElement("canvas");
@@ -27,47 +32,23 @@ function makeCanvas(width: number, height: number): CanvasPair {
   return { canvas, ctx };
 }
 
-function hash2(x: number, y: number, seed: number): number {
-  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
 }
 
-function valueNoise(x: number, y: number, seed: number): number {
-  const x0 = Math.floor(x);
-  const y0 = Math.floor(y);
-  const fx = x - x0;
-  const fy = y - y0;
-  const sx = fx * fx * (3 - 2 * fx);
-  const sy = fy * fy * (3 - 2 * fy);
-
-  const n00 = hash2(x0, y0, seed);
-  const n10 = hash2(x0 + 1, y0, seed);
-  const n01 = hash2(x0, y0 + 1, seed);
-  const n11 = hash2(x0 + 1, y0 + 1, seed);
-
-  const nx0 = n00 + (n10 - n00) * sx;
-  const nx1 = n01 + (n11 - n01) * sx;
-  return nx0 + (nx1 - nx0) * sy;
-}
-
-function fbm(x: number, y: number, seed: number): number {
+function fbm01(x: number, y: number, z: number): number {
   let value = 0;
   let amplitude = 0.5;
   let frequency = 1;
 
-  for (let octave = 0; octave < 5; octave += 1) {
-    value += valueNoise(x * frequency, y * frequency, seed + octave * 101) * amplitude;
+  for (let octave = 0; octave < FBM_OCTAVES; octave += 1) {
+    value += perlin.noise(x * frequency, y * frequency, z * frequency) * amplitude;
     frequency *= 2;
     amplitude *= 0.5;
   }
 
-  return value;
+  return Math.min(1, Math.max(0, 0.5 + (0.5 * value) / FBM_NORMALIZATION));
 }
 
 function mix(a: number, b: number, t: number): number {
@@ -81,21 +62,29 @@ function paintPlanet(seed: number): HTMLCanvasElement {
   const data = image.data;
 
   const baseSeed = seed >>> 0;
-  const continentSeed = 31 + baseSeed;
-  const detailSeed = 79 + baseSeed;
-  const cloudSeed = 141 + baseSeed;
-
-  // paints UV planet map
+  const continentOffset = 4 + baseSeed * 0.173;
+  const detailOffset = 11 + baseSeed * 0.271;
+  const cloudOffset = 21 + baseSeed * 0.317;
 
   for (let y = 0; y < height; y += 1) {
-    const v = y / height;
+    const v = (y + 0.5) / height;
     const lat = (0.5 - v) * Math.PI;
+    const cosLat = Math.cos(lat);
+    const sinLat = Math.sin(lat);
 
     for (let x = 0; x < width; x += 1) {
-      const u = x / width;
+      const u = (x + 0.5) / width;
       const lon = u * Math.PI * 2;
-      const continental = fbm(Math.cos(lon) * 2.2 + 4, Math.sin(lon) * 2.2 + lat * 2.4, continentSeed);
-      const detail = fbm(Math.cos(lon) * 5.5 + 11, Math.sin(lon) * 5.5 + lat * 5.5, detailSeed);
+      const dirX = -Math.cos(lon) * cosLat;
+      const dirY = sinLat;
+      const dirZ = Math.sin(lon) * cosLat;
+
+      const continental = fbm01(
+        dirX * 2.2 + continentOffset,
+        dirY * 2.2 + continentOffset,
+        dirZ * 2.2 + continentOffset,
+      );
+      const detail = fbm01(dirX * 5.5 + detailOffset, dirY * 5.5 + detailOffset, dirZ * 5.5 + detailOffset);
       const heightValue = continental * 0.78 + detail * 0.22;
 
       let r: number;
@@ -119,7 +108,11 @@ function paintPlanet(seed: number): HTMLCanvasElement {
       g = mix(g, 232, ice);
       b = mix(b, 240, ice);
 
-      const cloud = smoothstep(0.62, 0.78, fbm(Math.cos(lon) * 3.7 + 21, Math.sin(lon) * 3.7 + lat * 3.7, cloudSeed));
+      const cloud = smoothstep(
+        0.62,
+        0.78,
+        fbm01(dirX * 3.7 + cloudOffset, dirY * 3.7 + cloudOffset, dirZ * 3.7 + cloudOffset),
+      );
       r = mix(r, 238, cloud * 0.55);
       g = mix(g, 245, cloud * 0.55);
       b = mix(b, 250, cloud * 0.55);
