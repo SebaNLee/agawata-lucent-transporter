@@ -19,6 +19,6 @@ export const HANGAR_COLORS = {
   spotCool: 0xcfe9ff,
 
   // planet
-  planetLit: 0xa8c4e0,
+  planetLight: 0xf2f7ff,
   planetDark: 0x0a1018,
 };

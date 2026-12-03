@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { HANGAR_COLORS } from "../materials/palette.js";
+import { getPlanetTexture } from "./planetTexture.js";
 
 export const EXTERIOR = {
   planetRadius: 300,
@@ -16,7 +17,7 @@ export function buildPlanet(): THREE.Mesh {
   const colors = new Float32Array(normals.count * 3);
 
   const sun = new THREE.Vector3(...EXTERIOR.sun).normalize();
-  const lit = new THREE.Color(HANGAR_COLORS.planetLit);
+  const lit = new THREE.Color(HANGAR_COLORS.planetLight);
   const dark = new THREE.Color(HANGAR_COLORS.planetDark);
   const normal = new THREE.Vector3();
   const color = new THREE.Color();
@@ -31,7 +32,13 @@ export function buildPlanet(): THREE.Mesh {
 
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
 
-  const planet = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true }));
+  const planet = new THREE.Mesh(
+    geometry,
+    new THREE.MeshBasicMaterial({
+      map: getPlanetTexture(),
+      vertexColors: true,
+    }),
+  );
   planet.name = "planet";
   planet.position.set(...EXTERIOR.planetPosition);
   return planet;
