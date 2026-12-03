@@ -6,9 +6,13 @@ import { getPlanetTexture } from "./planetTexture.js";
 export const EXTERIOR = {
   planetRadius: 300,
   planetPosition: [-300, -150, 1150] as const,
+  // Dirección desde el planeta hacia el sol. Se usa para el terminador.
   sun: [-0.4, 0.3, -1],
   alpha: 0.75,
   segments: [96, 64],
+  sunDistance: 2500,
+  sunRadius: 30,
+  sunColor: 0xfff4d6,
 };
 
 export function buildPlanet(): THREE.Mesh {
