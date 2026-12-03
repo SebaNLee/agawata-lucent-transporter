@@ -52,7 +52,8 @@ const renderer = createRenderer(app);
 const scene = createScene();
 addSceneLights(scene);
 
-scene.add(buildExterior());
+const exterior = buildExterior();
+scene.add(exterior.root);
 
 const assembly = buildAgawataDetached();
 const ship = assembly.root;
@@ -439,6 +440,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 1 / 60); // max 60FPS
   director.update(dt);
   landingGear.update(dt);
+  exterior.update(dt);
   cameraRig.update(dt);
   renderer.render(scene, cameraRig.active.camera);
 });

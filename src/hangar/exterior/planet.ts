@@ -15,7 +15,27 @@ export const EXTERIOR = {
   sunColor: 0xfff4d6,
   sunGlowScale: 170,
   sunGlowColor: 0xffe3ad,
+  rotationPeriodSeconds: 350,
 };
+
+export interface PlanetRotation {
+  update(dt: number): void;
+}
+
+export function createPlanetRotation(planet: THREE.Mesh): PlanetRotation {
+  const material = planet.material;
+  const map = material instanceof THREE.MeshBasicMaterial ? material.map : null;
+
+  if (map === null) {
+    return { update: () => {} };
+  }
+
+  return {
+    update(dt) {
+      map.offset.x = THREE.MathUtils.euclideanModulo(map.offset.x - dt / EXTERIOR.rotationPeriodSeconds, 1);
+    },
+  };
+}
 
 export function buildPlanet(): THREE.Mesh {
   const geometry = new THREE.SphereGeometry(EXTERIOR.planetRadius, EXTERIOR.segments[0], EXTERIOR.segments[1]);

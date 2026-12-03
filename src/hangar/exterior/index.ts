@@ -1,14 +1,26 @@
 import * as THREE from "three";
 
-import { buildPlanet } from "./planet.js";
+import { buildPlanet, createPlanetRotation } from "./planet.js";
 import { buildRunway } from "./runway.js";
 import { buildStars } from "./stars.js";
 import { buildSun } from "./sun.js";
 
-export function buildExterior(): THREE.Group {
-  const group = new THREE.Group();
-  group.name = "exterior";
-  group.add(buildPlanet(), buildSun(), buildStars(), buildRunway());
+export interface Exterior {
+  readonly root: THREE.Group;
+  update(dt: number): void;
+}
 
-  return group;
+export function buildExterior(): Exterior {
+  const root = new THREE.Group();
+  root.name = "exterior";
+
+  const planet = buildPlanet();
+  const planetRotation = createPlanetRotation(planet);
+
+  root.add(planet, buildSun(), buildStars(), buildRunway());
+
+  return {
+    root,
+    update: (dt) => planetRotation.update(dt),
+  };
 }
