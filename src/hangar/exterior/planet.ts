@@ -13,6 +13,8 @@ export const EXTERIOR = {
   sunDistance: 2500,
   sunRadius: 30,
   sunColor: 0xfff4d6,
+  sunGlowScale: 170,
+  sunGlowColor: 0xffe3ad,
 };
 
 export function buildPlanet(): THREE.Mesh {
