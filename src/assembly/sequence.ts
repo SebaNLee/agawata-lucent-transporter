@@ -1,14 +1,11 @@
 import * as THREE from "three";
 
 import { CRANE_PARK, type CranePose, type CraneRig } from "../crane/crane.js";
-import type { AgawataPart } from "../ships/agawata/ship.js";
 import type { Materializer } from "./materializer.js";
 import { placeOnPad } from "./spawnPad.js";
-import type { AssemblyPartId } from "./types.js";
+import type { AssemblyPart } from "./types.js";
 
 export type AssemblyState = "running" | "paused" | "complete";
-
-const MOUNT_ORDER: ReadonlyArray<AssemblyPartId> = ["engineR", "engineL", "wingR", "wingL"];
 
 const GRIP_DWELL = 0.15;
 const RELEASE_DWELL = 0.25;
@@ -20,12 +17,11 @@ const TRAVEL_Y = CRANE_PARK.hookY;
 export interface AssemblySequenceOptions {
   readonly crane: CraneRig;
   readonly ship: THREE.Object3D;
-  readonly mountTarget?: THREE.Object3D;
-  readonly parts: ReadonlyArray<AgawataPart>;
+  readonly parts: ReadonlyArray<AssemblyPart>;
   readonly partsGroup: THREE.Object3D;
   readonly materializer: Materializer;
   readonly onStateChange?: (state: AssemblyState, mounted: number, total: number) => void;
-  readonly onPartMounted?: (part: AgawataPart, mounted: number, total: number) => void;
+  readonly onPartMounted?: (part: AssemblyPart, mounted: number, total: number) => void;
 }
 
 export interface AssemblySequence {
@@ -78,9 +74,8 @@ function dwell(seconds: number): Step {
 
 export function createAssemblySequence(options: AssemblySequenceOptions): AssemblySequence {
   const { crane, ship, parts, partsGroup, materializer } = options;
-  const mountTarget = options.mountTarget ?? ship;
   const total = parts.length;
-  const partHeights = new Map<AgawataPart, number>();
+  const partHeights = new Map<AssemblyPart, number>();
 
   let state: AssemblyState = "paused";
   let mounted = 0;
@@ -105,24 +100,25 @@ export function createAssemblySequence(options: AssemblySequenceOptions): Assemb
     update: (progress) => crane.setPose(lerpPose(from, to, ease(progress))),
   });
 
-  const pickHook = (part: AgawataPart): THREE.Vector3 => {
+  const pickHook = (part: AssemblyPart): THREE.Vector3 => {
     part.object.updateWorldMatrix(true, false);
     return part.object.localToWorld(part.pickPoint.clone());
   };
 
-  const mountHook = (part: AgawataPart): THREE.Vector3 => {
-    mountTarget.updateWorldMatrix(true, true);
-    const local = part.pickPoint.clone().applyMatrix4(part.mount);
-    return mountTarget.localToWorld(local);
+  const mountHook = (part: AssemblyPart): THREE.Vector3 => {
+    part.mount.updateWorldMatrix(true, true);
+    return part.mount.localToWorld(part.pickPoint.clone());
   };
 
-  const attachToCrane = (part: AgawataPart): void => {
+  const attachToCrane = (part: AssemblyPart): void => {
     crane.hook.attach(part.object);
   };
 
-  const releaseToShip = (part: AgawataPart): void => {
-    mountTarget.attach(part.object);
-    part.mount.decompose(part.object.position, part.object.quaternion, part.object.scale);
+  const releaseToShip = (part: AssemblyPart): void => {
+    part.mount.add(part.object);
+    part.object.position.set(0, 0, 0);
+    part.object.quaternion.identity();
+    part.object.scale.set(1, 1, 1);
     part.object.updateMatrixWorld(true);
   };
 
@@ -140,7 +136,7 @@ export function createAssemblySequence(options: AssemblySequenceOptions): Assemb
     crane.setPose(CRANE_PARK);
   };
 
-  const buildSteps = (ordered: ReadonlyArray<AgawataPart>): Step[] => {
+  const buildSteps = (ordered: ReadonlyArray<AssemblyPart>): Step[] => {
     const queue: Step[] = [];
     let pose: CranePose = { ...CRANE_PARK };
 
@@ -158,7 +154,7 @@ export function createAssemblySequence(options: AssemblySequenceOptions): Assemb
       pose = next;
     };
 
-    const raiseWithSpawn = (next: AgawataPart | undefined): void => {
+    const raiseWithSpawn = (next: AssemblyPart | undefined): void => {
       const from = pose;
       const to: CranePose = { ...pose, hookY: TRAVEL_Y };
       const lift = to.hookY - from.hookY;
@@ -273,7 +269,7 @@ export function createAssemblySequence(options: AssemblySequenceOptions): Assemb
   const restart = (): void => {
     resetParts();
 
-    const ordered = [...parts].sort((a, b) => MOUNT_ORDER.indexOf(a.id) - MOUNT_ORDER.indexOf(b.id));
+    const ordered = [...parts];
     steps = buildSteps(ordered);
     stepIndex = 0;
     stepElapsed = 0;

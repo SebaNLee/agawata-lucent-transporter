@@ -4,18 +4,13 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createCamera } from "../scene/cameras/camera.js";
 import { addSceneLights, bindResize, createRenderer, createScene, frameObject } from "../scene/setup.js";
 import { buildFuselageAssembly } from "../ships/agawata/fuselage/index.js";
-import {
-  ENGINE_IDS,
-  ENGINE_VARIANTS,
-  WING_IDS,
-  WING_VARIANTS,
-  WEAPON_IDS,
-  WEAPON_VARIANTS,
-} from "../ships/agawata/registry.js";
+import { ENGINE_IDS, ENGINE_LAYOUT, buildEngine, engineMount } from "../ships/agawata/engines/index.js";
+import { WING_IDS, buildWing, wingMount } from "../ships/agawata/wings/index.js";
+import { WEAPON_IDS, buildWeapon } from "../ships/agawata/weapons/index.js";
 import { UI_FAMILIES, type FamilyId, type ParamValue, type VariantMeta } from "../ships/catalog.js";
 import type { EngineParams, WeaponParams, WingParams } from "../ships/core/params.js";
 import { disposeObject } from "../ships/geometry/dispose.js";
-import { localizePart } from "../ships/geometry/localize.js";
+import { mountGeometry } from "../ships/geometry/frames.js";
 import { getEdgeView, type EdgeView } from "../ships/materials/edgeView.js";
 import { getTechnicalView, type TechnicalView } from "../ships/materials/technicalView.js";
 import { getWireframeView, type WireframeView } from "../ships/materials/wireframeView.js";
@@ -65,7 +60,7 @@ const FAMILIES: readonly FamilyDefinition[] = [
         id,
         label: meta.label,
         meta,
-        create: (params) => WING_VARIANTS[id].build(params as unknown as WingParams, { side: 1 }),
+        create: (params) => mountGeometry(buildWing(id, params as unknown as WingParams), wingMount(1, ENGINE_LAYOUT)),
       };
     }),
   },
@@ -78,7 +73,7 @@ const FAMILIES: readonly FamilyDefinition[] = [
         id,
         label: meta.label,
         meta,
-        create: (params) => ENGINE_VARIANTS[id].build(params as unknown as EngineParams, { side: 1 }),
+        create: (params) => mountGeometry(buildEngine(id, params as unknown as EngineParams), engineMount(1)),
       };
     }),
   },
@@ -91,7 +86,7 @@ const FAMILIES: readonly FamilyDefinition[] = [
         id,
         label: meta.label,
         meta,
-        create: (params) => WEAPON_VARIANTS[id].build(params as unknown as WeaponParams, { side: 1 }),
+        create: (params) => buildWeapon(id, params as unknown as WeaponParams),
       };
     }),
   },
@@ -222,7 +217,7 @@ function rebuild(frame: boolean): void {
   clearCurrent();
 
   const option = currentOption();
-  current = localizePart(option.create(currentParams())).object;
+  current = option.create(currentParams());
   current.name = option.label;
   scene.add(current);
   applyDisplayModes();

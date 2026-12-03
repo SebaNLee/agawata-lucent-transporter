@@ -10,6 +10,7 @@ import {
   intakeBlack,
   metalSecondary,
 } from "../../materials/surfaces.js";
+import { mirrorCloneX } from "../../geometry/mirror.js";
 
 export function buildTail(): THREE.Group {
   const g = new THREE.Group();
@@ -237,10 +238,7 @@ export function buildTail(): THREE.Group {
   };
   const finR = buildFinSide();
   g.add(finR);
-  const finL = finR.clone();
-  finL.name = "tailFinL";
-  finL.scale.x = -1;
-  g.add(finL);
+  g.add(mirrorCloneX(finR, "tailFinL"));
 
   return g;
 }

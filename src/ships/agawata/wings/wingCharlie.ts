@@ -1,21 +1,12 @@
 import * as THREE from "three";
 
 import { hullWhitePrimary } from "../../materials/surfaces.js";
-import { DEFAULT_WING_PARAMS, WING_BASE_WIDTH, type WingParams } from "../../core/params.js";
-import { buildWingAssembly } from "./assembly.js";
+import { DEFAULT_WING_PARAMS, type WingParams } from "../../core/params.js";
+import { scaleWingX, wingWidthFactor } from "./config.js";
 import { WING_HARDPOINT_NODE, type WingSurfaceBuilder, type WingVariant } from "./types.js";
 
 const WING_TOP_Y = 2.1;
-const WING_ROOT_X = 2.1;
 const PLATE_THICKNESS = 0.2;
-
-function wingWidthFactor(width: number | undefined = WING_BASE_WIDTH): number {
-  return THREE.MathUtils.clamp(width / WING_BASE_WIDTH, 0.65, 1.45);
-}
-
-function scaleWingX(x: number, factor: number): number {
-  return WING_ROOT_X + (x - WING_ROOT_X) * factor;
-}
 
 function buildWingPlate(shape: THREE.Shape, material: THREE.Material, thickness: number): THREE.Mesh {
   const geometry = new THREE.ExtrudeGeometry(shape, {
@@ -74,6 +65,5 @@ export const wingCharlie: WingVariant<WingParams> = {
       { node: WING_HARDPOINT_NODE, position: [scaleWingX(5.2, factor), WING_TOP_Y, 1.2] },
     ];
   },
-  buildSurface,
-  build: (params, context) => buildWingAssembly(buildSurface, params, context.side),
+  build: buildSurface,
 };

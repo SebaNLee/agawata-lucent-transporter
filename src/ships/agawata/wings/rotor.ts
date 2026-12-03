@@ -4,13 +4,11 @@ import { SHIP_GLOW_LIGHTS, glowRotorCyan, makeGlowLight } from "../../materials/
 import { lathePoints, latheShape } from "../../geometry/lathe.js";
 import { mirrorProfile } from "../../geometry/mirror.js";
 import { placeRadial } from "../../geometry/radial.js";
-import type { Side } from "../../core/types.js";
 import { ROTOR_MOUNT_Y, ROTOR_X, ROTOR_Z } from "./config.js";
 
-/** Construye el rotor canónico (lado derecho); el ensamblador lo espeja. */
-export function buildRotor(side: Side, rotorX = ROTOR_X): THREE.Group {
+export function buildRotor(rotorX = ROTOR_X): THREE.Group {
   const g = new THREE.Group();
-  g.name = side > 0 ? "rotorR" : "rotorL";
+  g.name = "rotor";
   const cx = rotorX;
   const ROTOR_SCALE = 0.75;
   const ROTOR_FLAT = 1.5;

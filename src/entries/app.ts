@@ -156,7 +156,6 @@ function schedulePreview(options: AgawataBuildOptions): void {
 const director = createAssemblyDirector({
   crane,
   ship,
-  fuselage: assembly.fuselage,
   partsGroup,
   pad: spawnPad,
   initial: assembly,

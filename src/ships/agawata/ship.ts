@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AssemblyPartId, AssemblyPartKind } from "../../assembly/types.js";
+import type { AssemblyPart } from "../../assembly/types.js";
 import {
   DEFAULT_ENGINE_PARAMS,
   DEFAULT_WEAPON_PARAMS,
@@ -9,18 +9,13 @@ import {
   type WeaponParams,
   type WingParams,
 } from "../core/params.js";
-import type { Side } from "../core/types.js";
-import { localizePart } from "../geometry/localize.js";
+import type { MountFrame, Side } from "../core/types.js";
+import { mountGeometry } from "../geometry/frames.js";
 import { applySupportPose, solveSupportPose, type SupportContact, type SupportRole } from "../geometry/support.js";
+import { ENGINE_LAYOUT, buildEngine, engineMount, type EngineId } from "./engines/index.js";
 import { buildFuselageAssembly } from "./fuselage/index.js";
-import {
-  ENGINE_VARIANTS,
-  WEAPON_VARIANTS,
-  WING_VARIANTS,
-  type EngineId,
-  type WeaponId,
-  type WingId,
-} from "./registry.js";
+import { WING_VARIANTS, buildWing, wingMount, type WingId } from "./wings/index.js";
+import { buildWeapon, type WeaponId } from "./weapons/index.js";
 
 export interface AgawataVariantSelection {
   readonly wing: WingId;
@@ -34,27 +29,39 @@ export interface AgawataBuildOptions extends AgawataVariantSelection {
   readonly weaponParams?: WeaponParams;
 }
 
-export const AGAWATA_VARIANTS: AgawataVariantSelection = {
+export const AGAWATA_VARIANTS = {
   wing: "alpha",
   engine: "alpha",
   weapon: "alpha",
-};
+} as const satisfies AgawataVariantSelection;
 
-type MountKind = AssemblyPartKind;
+const PICK_INSET = 0.15;
 
-interface ShipMount {
-  readonly kind: MountKind;
+interface ShipMount extends MountFrame {
+  readonly id: string;
+  readonly kind: "wing" | "engine";
   readonly side: Side;
 }
 
-const SHIP_MOUNTS: ReadonlyArray<ShipMount> = [
-  { kind: "wing", side: 1 },
-  { kind: "wing", side: -1 },
-  { kind: "engine", side: 1 },
-  { kind: "engine", side: -1 },
-];
+export const AGAWATA_MOUNTS = [
+  { id: "engineR", kind: "engine", side: 1, ...engineMount(1) },
+  { id: "engineL", kind: "engine", side: -1, ...engineMount(-1) },
+  { id: "wingR", kind: "wing", side: 1, ...wingMount(1, ENGINE_LAYOUT) },
+  { id: "wingL", kind: "wing", side: -1, ...wingMount(-1, ENGINE_LAYOUT) },
+] as const satisfies readonly ShipMount[];
 
-const PICK_INSET = 0.15;
+export type AgawataPartId = (typeof AGAWATA_MOUNTS)[number]["id"];
+
+export interface AgawataPart extends AssemblyPart {
+  readonly id: AgawataPartId;
+}
+
+export interface AgawataDetached {
+  readonly root: THREE.Group;
+  readonly fuselage: THREE.Group;
+  readonly mounts: ReadonlyMap<AgawataPartId, THREE.Object3D>;
+  readonly parts: ReadonlyArray<AgawataPart>;
+}
 
 function computePickPoint(object: THREE.Object3D): THREE.Vector3 {
   object.updateWorldMatrix(true, true);
@@ -70,29 +77,8 @@ function computePickPoint(object: THREE.Object3D): THREE.Vector3 {
   return object.worldToLocal(worldPick);
 }
 
-export interface AgawataPart {
-  readonly id: AssemblyPartId;
-  readonly object: THREE.Object3D;
-  readonly pickPoint: THREE.Vector3;
-  readonly mount: THREE.Matrix4;
-}
-
-export interface AgawataDetached {
-  readonly root: THREE.Group;
-  readonly fuselage: THREE.Group;
-  readonly parts: ReadonlyArray<AgawataPart>;
-}
-
-function partId(kind: MountKind, side: Side): AssemblyPartId {
-  if (kind === "wing") {
-    return side > 0 ? "wingR" : "wingL";
-  }
-  return side > 0 ? "engineR" : "engineL";
-}
-
 function attachWeapons(
   wing: THREE.Object3D,
-  side: Side,
   wingId: WingId,
   weaponId: WeaponId,
   wingParams: WingParams,
@@ -100,9 +86,7 @@ function attachWeapons(
 ): void {
   const variant = WING_VARIANTS[wingId];
   const mountPoints =
-    typeof variant.weaponMountPoints === "function"
-      ? variant.weaponMountPoints(wingParams)
-      : (variant.weaponMountPoints ?? []);
+    typeof variant.weaponMountPoints === "function" ? variant.weaponMountPoints(wingParams) : variant.weaponMountPoints;
 
   for (const hardpoint of mountPoints) {
     const socket = hardpoint.node === undefined ? wing : wing.getObjectByName(hardpoint.node);
@@ -110,7 +94,7 @@ function attachWeapons(
       continue;
     }
 
-    const weapon = WEAPON_VARIANTS[weaponId].build(weaponParams, { side });
+    const weapon = buildWeapon(weaponId, weaponParams);
     weapon.name = `weapon:${weaponId}`;
     weapon.position.set(...hardpoint.position);
     if (hardpoint.rotation !== undefined) {
@@ -120,39 +104,56 @@ function attachWeapons(
   }
 }
 
-function buildPart({ kind, side }: ShipMount, options: AgawataBuildOptions): THREE.Object3D {
-  const context = { side };
+function buildPart<Id extends AgawataPartId>(
+  mount: ShipMount & { readonly id: Id },
+  options: AgawataBuildOptions,
+  mounts: ReadonlyMap<AgawataPartId, THREE.Object3D>,
+): AgawataPart {
+  const wingParams = options.wingParams ?? DEFAULT_WING_PARAMS;
+  const geometry =
+    mount.kind === "wing"
+      ? buildWing(options.wing, wingParams)
+      : buildEngine(options.engine, options.engineParams ?? DEFAULT_ENGINE_PARAMS);
 
-  switch (kind) {
-    case "wing": {
-      const wingParams = options.wingParams ?? DEFAULT_WING_PARAMS;
-      const wing = WING_VARIANTS[options.wing].build(wingParams, context);
-      attachWeapons(
-        wing,
-        side,
-        options.wing,
-        options.weapon,
-        wingParams,
-        options.weaponParams ?? DEFAULT_WEAPON_PARAMS,
-      );
-      return wing;
-    }
-    case "engine":
-      return ENGINE_VARIANTS[options.engine].build(options.engineParams ?? DEFAULT_ENGINE_PARAMS, context);
+  const object = mountGeometry(geometry, mount);
+  object.name = mount.id;
+
+  if (mount.kind === "wing") {
+    attachWeapons(object, options.wing, options.weapon, wingParams, options.weaponParams ?? DEFAULT_WEAPON_PARAMS);
   }
+
+  const mountNode = mounts.get(mount.id);
+  if (mountNode === undefined) {
+    throw new Error(`Missing mount node for ${mount.id}`);
+  }
+
+  return {
+    id: mount.id,
+    object,
+    pickPoint: computePickPoint(object),
+    mount: mountNode,
+  };
 }
 
-export function buildAgawataParts(options: AgawataBuildOptions = AGAWATA_VARIANTS): AgawataPart[] {
-  return SHIP_MOUNTS.map((mount): AgawataPart => {
-    const { object, anchor } = localizePart(buildPart(mount, options));
+export function buildAgawataParts(
+  options: AgawataBuildOptions = AGAWATA_VARIANTS,
+  mounts: ReadonlyMap<AgawataPartId, THREE.Object3D>,
+): AgawataPart[] {
+  return AGAWATA_MOUNTS.map((mount) => buildPart(mount, options, mounts));
+}
 
-    return {
-      id: partId(mount.kind, mount.side),
-      object,
-      pickPoint: computePickPoint(object),
-      mount: new THREE.Matrix4().makeTranslation(anchor.x, anchor.y, anchor.z),
-    };
-  });
+function createMountNodes(fuselage: THREE.Object3D): Map<AgawataPartId, THREE.Object3D> {
+  const mounts = new Map<AgawataPartId, THREE.Object3D>();
+
+  for (const spec of AGAWATA_MOUNTS) {
+    const node = new THREE.Group();
+    node.name = `mount:${spec.id}`;
+    node.position.copy(spec.slot);
+    fuselage.add(node);
+    mounts.set(spec.id, node);
+  }
+
+  return mounts;
 }
 
 export function buildAgawataDetached(options: AgawataBuildOptions = AGAWATA_VARIANTS): AgawataDetached {
@@ -162,27 +163,9 @@ export function buildAgawataDetached(options: AgawataBuildOptions = AGAWATA_VARI
   const fuselage = buildFuselageAssembly();
   root.add(fuselage);
 
-  return { root, fuselage, parts: buildAgawataParts(options) };
-}
+  const mounts = createMountNodes(fuselage);
 
-export function applyPartMount(part: AgawataPart): void {
-  part.mount.decompose(part.object.position, part.object.quaternion, part.object.scale);
-  part.object.updateMatrixWorld(true);
-}
-
-export function mountPart(part: AgawataPart, parent: THREE.Object3D): void {
-  parent.add(part.object);
-  applyPartMount(part);
-}
-
-export function buildAgawata(options: AgawataBuildOptions = AGAWATA_VARIANTS): THREE.Group {
-  const { root, fuselage, parts } = buildAgawataDetached(options);
-
-  for (const part of parts) {
-    mountPart(part, fuselage);
-  }
-
-  return root;
+  return { root, fuselage, mounts, parts: buildAgawataParts(options, mounts) };
 }
 
 interface ContactSpec {

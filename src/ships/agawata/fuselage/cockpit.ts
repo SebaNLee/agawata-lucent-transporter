@@ -13,6 +13,7 @@ import {
 } from "../../materials/surfaces.js";
 import { emissivePanelWhite } from "../../materials/glow.js";
 import { pointsAtZ } from "../../geometry/points.js";
+import { mirrorCloneX } from "../../geometry/mirror.js";
 
 const VISOR_HW = 0.47;
 const VISOR_TOP = [2.75, 2.45, 2.2];
@@ -204,10 +205,7 @@ export function buildCockpit(): THREE.Group {
   platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_TOP, 0.3, 0), hullWhiteSecondary));
   platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_MID, 0.15, 0.01), hullWhitePrimary));
   g.add(platesR);
-  const platesL = platesR.clone();
-  platesL.name = "visorPlatesL";
-  platesL.scale.x = -1;
-  g.add(platesL);
+  g.add(mirrorCloneX(platesR, "visorPlatesL"));
 
   // cockpit interior dashboard
   const dashboard = new THREE.Group();

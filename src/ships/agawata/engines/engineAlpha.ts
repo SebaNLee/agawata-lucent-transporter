@@ -10,40 +10,24 @@ import {
   metalSecondary,
   glassLens,
 } from "../../materials/surfaces.js";
-import type { PartVariant, Side } from "../../core/types.js";
+import type { PartVariant } from "../../core/types.js";
 import { DEFAULT_ENGINE_PARAMS, type EngineParams } from "../../core/params.js";
 import { SHIP_GLOW_LIGHTS, glowExhaustPurple, glowRotorCyan, makeGlowLight } from "../../materials/glow.js";
 
-import { ENGINE_SCALE, ENGINE_TILT_ANGLE_DEG, ENGINE_MOUNT_Y, ENGINE_MOUNT_Z } from "../wings/config.js";
+import { ENGINE_CENTER_X, ENGINE_CONTACT_X, ENGINE_MOUNT_Y, ENGINE_MOUNT_Z, ENGINE_SCALE } from "./config.js";
 
-export function buildEngineAlpha(side: Side, params: EngineParams = DEFAULT_ENGINE_PARAMS): THREE.Group {
+export function buildEngineAlpha(params: EngineParams = DEFAULT_ENGINE_PARAMS): THREE.Group {
   const g = new THREE.Group();
-  g.name = side > 0 ? "engineR" : "engineL";
-
-  const CONTACT_X = 1.25;
+  g.name = "engineAlpha";
 
   const BITE = -0.1; // fuselage-bridge offset
-  const STANDOFF = 1.5; // bridge-turbine offset
 
   // turbine coords
-  const x = side * (CONTACT_X + STANDOFF);
+  const x = ENGINE_CENTER_X;
   const y = ENGINE_MOUNT_Y;
   const cz = ENGINE_MOUNT_Z;
-  const HULL_X = side * (CONTACT_X - BITE);
+  const HULL_X = ENGINE_CONTACT_X - BITE;
   const S = ENGINE_SCALE;
-
-  // general tilt
-  const TILT_DEG = ENGINE_TILT_ANGLE_DEG;
-  const th = THREE.MathUtils.degToRad(TILT_DEG);
-  const tilt = new THREE.Group();
-  tilt.name = "tilt";
-  tilt.rotation.x = th;
-
-  // rotate turbine axis
-  const py = y * Math.cos(th) - cz * Math.sin(th);
-  const pz = y * Math.sin(th) + cz * Math.cos(th);
-  tilt.position.set(0, y - py, cz - pz);
-  g.add(tilt);
 
   const makeLatheX = (
     profile: Array<[number, number]>,
@@ -57,10 +41,10 @@ export function buildEngineAlpha(side: Side, params: EngineParams = DEFAULT_ENGI
     const rows = hard ? profile.flatMap((p, i) => (i > 0 && i < profile.length - 1 ? [p, p] : [p])) : profile;
     const pts = rows.map(([r, t]) => new THREE.Vector2(r, t));
     const geo = new THREE.LatheGeometry(pts, segments);
-    geo.rotateZ(side > 0 ? -Math.PI / 2 : Math.PI / 2);
+    geo.rotateZ(-Math.PI / 2);
     const mesh = new THREE.Mesh(geo, material);
     mesh.position.set(xHull, yPos, zPos);
-    tilt.add(mesh);
+    g.add(mesh);
     return mesh;
   };
 
@@ -79,7 +63,7 @@ export function buildEngineAlpha(side: Side, params: EngineParams = DEFAULT_ENGI
     geo.rotateX(Math.PI / 2);
     const mesh = new THREE.Mesh(geo, material);
     mesh.position.set(x, y, cz);
-    tilt.add(mesh);
+    g.add(mesh);
     return mesh;
   };
 
@@ -221,7 +205,7 @@ export function buildEngineAlpha(side: Side, params: EngineParams = DEFAULT_ENGI
       cz + 0.6 * lengthFactor,
     );
     tab.rotation.z = a;
-    tilt.add(tab);
+    g.add(tab);
   }
 
   // turbine front duct ring
@@ -304,11 +288,11 @@ export function buildEngineAlpha(side: Side, params: EngineParams = DEFAULT_ENGI
 
   const exhaustGlow = makeGlowLight("engineGlowRear", SHIP_GLOW_LIGHTS.engineRear);
   exhaustGlow.position.set(x, y, cz - 0.8 * S * lengthFactor + 0.03);
-  tilt.add(exhaustGlow);
+  g.add(exhaustGlow);
 
   return g;
 }
 
 export const engineAlpha: PartVariant<EngineParams> = {
-  build: (params, context) => buildEngineAlpha(context.side, params),
+  build: (params) => buildEngineAlpha(params),
 };

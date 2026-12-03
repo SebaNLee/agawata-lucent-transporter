@@ -2,27 +2,15 @@ import * as THREE from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { hullWhitePrimary } from "../../materials/surfaces.js";
-import type { Side } from "../../core/types.js";
-import { DEFAULT_WING_PARAMS, WING_BASE_WIDTH, type WingParams } from "../../core/params.js";
+import { DEFAULT_WING_PARAMS, type WingParams } from "../../core/params.js";
 import { pointsAtX } from "../../geometry/points.js";
 import { buildRotor } from "./rotor.js";
-import { buildWingAssembly } from "./assembly.js";
-import { ROTOR_X } from "./config.js";
+import { ROTOR_X, scaleWingX, wingWidthFactor } from "./config.js";
 import { WING_HARDPOINT_NODE, type WingSurfaceBuilder, type WingVariant } from "./types.js";
 
 const TIP_X = 4.8;
 const TIP_HINGE_Y = 2.1;
 const TIP_TILT_DEG = -8;
-
-const WING_ROOT_X = 2.1;
-
-function wingWidthFactor(width: number | undefined = WING_BASE_WIDTH): number {
-  return THREE.MathUtils.clamp(width / WING_BASE_WIDTH, 0.65, 1.45);
-}
-
-function scaleWingX(x: number, factor: number): number {
-  return WING_ROOT_X + (x - WING_ROOT_X) * factor;
-}
 
 type SectionPoint = readonly [z: number, y: number];
 type Section = ReadonlyArray<SectionPoint>;
@@ -177,8 +165,7 @@ function buildWingTip(params: WingParams): THREE.BufferGeometry {
   return mergeGeometries(geometries, false)!;
 }
 
-/** Superficie canónica en el frame local del `tilt`; el ensamblador la monta. */
-function buildWingSurface(params: WingParams, side: Side): THREE.Group {
+function buildWingSurface(params: WingParams): THREE.Group {
   const g = new THREE.Group();
   g.name = "wingSurface";
 
@@ -193,13 +180,13 @@ function buildWingSurface(params: WingParams, side: Side): THREE.Group {
   g.add(new THREE.Mesh(buildWingMain(params), hullWhitePrimary));
   tipTilt.add(new THREE.Mesh(buildWingTip(params), hullWhitePrimary));
 
-  const rotor = buildRotor(side, scaleWingX(ROTOR_X, factor));
+  const rotor = buildRotor(scaleWingX(ROTOR_X, factor));
   g.add(rotor);
 
   return g;
 }
 
-const buildSurface: WingSurfaceBuilder<WingParams> = (params, context) => buildWingSurface(params, context.side);
+const buildSurface: WingSurfaceBuilder<WingParams> = (params) => buildWingSurface(params);
 
 export const wingAlpha: WingVariant<WingParams> = {
   weaponMountPoints: (params) => {
@@ -210,6 +197,5 @@ export const wingAlpha: WingVariant<WingParams> = {
       { node: "tipTilt", position: [1.65 * factor, -0.15, 0.7] },
     ];
   },
-  buildSurface,
-  build: (params, context) => buildWingAssembly(buildSurface, params, context.side),
+  build: buildSurface,
 };

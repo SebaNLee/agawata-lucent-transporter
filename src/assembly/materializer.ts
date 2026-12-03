@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import type { AgawataPart } from "../ships/agawata/ship.js";
 import type { SpawnPad } from "./spawnPad.js";
+import type { AssemblyPart } from "./types.js";
 
 export const MATERIALIZE_DURATION = 1.8;
 
@@ -32,19 +32,19 @@ interface LightState {
 }
 
 interface PartState {
-  readonly part: AgawataPart;
+  readonly part: AssemblyPart;
   readonly meshes: MeshState[];
   readonly lights: LightState[];
 }
 
 export interface MaterializerOptions {
-  readonly parts: ReadonlyArray<AgawataPart>;
+  readonly parts: ReadonlyArray<AssemblyPart>;
   readonly pad: SpawnPad;
 }
 
 export interface Materializer {
-  readonly activePart: AgawataPart | null;
-  spawn(part: AgawataPart): void;
+  readonly activePart: AssemblyPart | null;
+  spawn(part: AssemblyPart): void;
   update(dt: number): void;
   reset(): void;
   revealAll(): void;

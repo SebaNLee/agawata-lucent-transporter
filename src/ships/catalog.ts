@@ -1,4 +1,6 @@
-import { ENGINE_IDS, WEAPON_IDS, WING_IDS, type EngineId, type WeaponId, type WingId } from "./agawata/registry.js";
+import { ENGINE_IDS, type EngineId } from "./agawata/engines/index.js";
+import { WEAPON_IDS, type WeaponId } from "./agawata/weapons/index.js";
+import { WING_IDS, type WingId } from "./agawata/wings/index.js";
 import { DEFAULT_ENGINE_PARAMS, DEFAULT_WEAPON_PARAMS, DEFAULT_WING_PARAMS } from "./core/params.js";
 
 export type FamilyId = "wing" | "engine" | "weapon";

@@ -1,4 +1,6 @@
-import type { EngineId, WeaponId, WingId } from "./agawata/registry.js";
+import type { EngineId } from "./agawata/engines/index.js";
+import type { WeaponId } from "./agawata/weapons/index.js";
+import type { WingId } from "./agawata/wings/index.js";
 import { UI_FAMILIES, type FamilyId, type ParamValue } from "./catalog.js";
 
 export interface ShipConfig {

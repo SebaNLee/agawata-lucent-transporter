@@ -9,19 +9,16 @@ import {
 } from "../../materials/surfaces.js";
 import { SHIP_GLOW_LIGHTS, glowExhaustPurple, glowRotorCyan, makeGlowLight } from "../../materials/glow.js";
 import { DEFAULT_ENGINE_PARAMS, type EngineParams } from "../../core/params.js";
-import type { PartVariant, Side } from "../../core/types.js";
-import { ENGINE_MOUNT_Y, ENGINE_MOUNT_Z, ENGINE_SCALE, ENGINE_TILT_ANGLE_DEG } from "../wings/config.js";
+import type { PartVariant } from "../../core/types.js";
+import { ENGINE_CENTER_X, ENGINE_CONTACT_X, ENGINE_MOUNT_Y, ENGINE_MOUNT_Z, ENGINE_SCALE } from "./config.js";
 
-const CONTACT_X = 1.25;
-const STANDOFF = 1.5;
-const CENTER_X = CONTACT_X + STANDOFF;
 const BASE_WIDTH = 0.81 * ENGINE_SCALE;
 const BASE_HEIGHT = 1.1 * ENGINE_SCALE;
 const LENGTH = 2.1 * ENGINE_SCALE;
 
-export function buildEngineBeta(side: Side, params: EngineParams = DEFAULT_ENGINE_PARAMS): THREE.Group {
+export function buildEngineBeta(params: EngineParams = DEFAULT_ENGINE_PARAMS): THREE.Group {
   const group = new THREE.Group();
-  group.name = side > 0 ? "engineR" : "engineL";
+  group.name = "engineBeta";
 
   const radiusFactor = THREE.MathUtils.clamp(params.radius ?? DEFAULT_ENGINE_PARAMS.radius, 0.6, 1.6);
   const lengthFactor = THREE.MathUtils.clamp(params.length ?? DEFAULT_ENGINE_PARAMS.length, 0.6, 1.6);
@@ -34,20 +31,11 @@ export function buildEngineBeta(side: Side, params: EngineParams = DEFAULT_ENGIN
 
   // El borde exterior queda fijo para no invadir el ala/rotor; el ancho crece
   // hacia el fuselaje y el puente se recalcula.
-  const outerX = side * (CENTER_X + BASE_WIDTH / 2);
-  const x = outerX - side * (width / 2);
-  const innerX = x - side * (width / 2);
-  const hullX = side * (CONTACT_X + 0.1);
+  const outerX = ENGINE_CENTER_X + BASE_WIDTH / 2;
+  const x = outerX - width / 2;
+  const innerX = x - width / 2;
+  const hullX = ENGINE_CONTACT_X + 0.1;
   const bridgeLength = Math.abs(innerX - hullX) + 0.15;
-
-  const th = THREE.MathUtils.degToRad(ENGINE_TILT_ANGLE_DEG);
-  const tilt = new THREE.Group();
-  tilt.name = "tilt";
-  tilt.rotation.x = th;
-  const py = y * Math.cos(th) - z * Math.sin(th);
-  const pz = y * Math.sin(th) + z * Math.cos(th);
-  tilt.position.set(0, y - py, z - pz);
-  group.add(tilt);
 
   const makeBox = (
     name: string,
@@ -58,7 +46,7 @@ export function buildEngineBeta(side: Side, params: EngineParams = DEFAULT_ENGIN
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
     mesh.name = name;
     mesh.position.set(...position);
-    tilt.add(mesh);
+    group.add(mesh);
   };
 
   const front = z + length / 2;
@@ -87,21 +75,21 @@ export function buildEngineBeta(side: Side, params: EngineParams = DEFAULT_ENGIN
   // bridge
   makeBox("engineBetaBridge", [bridgeLength, 0.5, 0.6], [(hullX + innerX) / 2, y, z], hullWhiteSecondary);
   makeBox("engineBetaBridgeIntake", [0.1, 0.55, 0.65], [hullX, y, z], intakeBlack);
-  makeBox("engineBetaBridgeBand", [0.06, 0.5, 0.65], [side * 1.5, y, z], accentOrange);
+  makeBox("engineBetaBridgeBand", [0.06, 0.5, 0.65], [1.5, y, z], accentOrange);
   makeBox("engineBetaBridgeCollar", [0.05, 0.6, 0.7], [innerX, y, z], metalSecondary);
 
   // turbine glow
   const frontLight = makeGlowLight("engineGlowFront", SHIP_GLOW_LIGHTS.engineFront);
   frontLight.position.set(x, y, front + 0.2);
-  tilt.add(frontLight);
+  group.add(frontLight);
 
   const rearLight = makeGlowLight("engineGlowRear", SHIP_GLOW_LIGHTS.engineRear);
   rearLight.position.set(x, y, rear - 0.15);
-  tilt.add(rearLight);
+  group.add(rearLight);
 
   return group;
 }
 
 export const engineBeta: PartVariant<EngineParams> = {
-  build: (params, context) => buildEngineBeta(context.side, params),
+  build: (params) => buildEngineBeta(params),
 };

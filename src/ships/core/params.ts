@@ -31,3 +31,5 @@ export const DEFAULT_WEAPON_PARAMS: Required<WeaponParams> = {
   length: 1,
   radius: 1,
 };
+
+export const SHIP_TILT_ANGLE_DEG = 16;
