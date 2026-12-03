@@ -137,6 +137,7 @@ export function createShipPanel(root: HTMLElement, actions: ShipPanelActions): S
     el("p", "ui-legend", "1-6 cameras · C cycle camera"),
     el("p", "ui-legend", "SPACE pause/continue · R restart"),
     el("p", "ui-legend", "T use landing gear"),
+    el("p", "ui-legend", "F10 hide interface"),
   );
 
   body.append(separator(), assemblySection, separator(), legendSection);

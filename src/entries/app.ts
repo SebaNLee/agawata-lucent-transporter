@@ -176,7 +176,8 @@ const director = createAssemblyDirector({
   },
 });
 
-const panel = createShipPanel(requireElement("ui"), {
+const uiPanel = requireElement("ui");
+const panel = createShipPanel(uiPanel, {
   onVariantChange: (family, variantId) => configStore.setVariant(family, variantId),
   onParamChange: (family, key, value) => configStore.setParam(family, key, value),
   onGenerate: () => {
@@ -267,6 +268,14 @@ const assemblyHudTitle = assemblyHud.querySelector("strong");
 const assemblySubtitle = requireElement("assembly-subtitle");
 const assemblyControls = requireElement("assembly-controls");
 
+let chromeHidden = false;
+
+function toggleHUDVisibility(): void {
+  const visible = !chromeHidden && appPhase !== "flight";
+  uiPanel.hidden = !visible;
+  assemblyHud.hidden = !visible;
+}
+
 function refreshPhaseHud(): void {
   const isAssembly = appPhase === "assembly";
 
@@ -282,6 +291,7 @@ function refreshPhaseHud(): void {
 
 director.complete();
 refreshPhaseHud();
+toggleHUDVisibility();
 syncPanel();
 renderer.compile(scene, cameraRig.active.camera);
 
@@ -305,8 +315,7 @@ function enterFlight(): void {
   appPhase = "flight";
   refreshPhaseHud();
   cameraRig.switchTo("chase");
-  assemblyHud.hidden = true;
-  requireElement("ui").hidden = true;
+  toggleHUDVisibility();
   flightHint.hidden = false;
 }
 
@@ -316,8 +325,7 @@ function returnToAssembly(): void {
   }
   appPhase = "assembly";
   flightHint.hidden = true;
-  assemblyHud.hidden = false;
-  requireElement("ui").hidden = false;
+  toggleHUDVisibility();
   refreshPhaseHud();
   cameraRig.switchTo("hangar");
 }
@@ -342,6 +350,15 @@ function cycleCamera(): void {
 
 window.addEventListener("keydown", (event) => {
   if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) {
+    return;
+  }
+
+  if (event.code === "F10") {
+    event.preventDefault();
+    if (appPhase !== "flight") {
+      chromeHidden = !chromeHidden;
+      toggleHUDVisibility();
+    }
     return;
   }
 

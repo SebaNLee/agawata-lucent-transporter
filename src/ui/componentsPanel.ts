@@ -72,7 +72,7 @@ export function createComponentsPanel(root: HTMLElement, actions: ComponentsPane
   viewerSection.append(
     el("h2", "ui-section__title", "Viewer"),
     viewerActions,
-    el("p", "ui-hint", "Drag to orbit · wheel to zoom"),
+    el("p", "ui-hint", "Drag to orbit · wheel to zoom · F10 hide UI"),
     statusLine,
   );
 

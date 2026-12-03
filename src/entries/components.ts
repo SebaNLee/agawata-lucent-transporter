@@ -245,7 +245,8 @@ function buildPanelState(): ComponentsPanelState {
   };
 }
 
-const panel = createComponentsPanel(requireElement("ui"), {
+const uiPanel = requireElement("ui");
+const panel = createComponentsPanel(uiPanel, {
   onFamilyChange: (family) => {
     familyId = family;
     variantId = currentFamily().options[0].id;
@@ -303,6 +304,15 @@ function syncPanel(): void {
 
 rebuild(true);
 syncPanel();
+
+window.addEventListener("keydown", (event) => {
+  if (event.code !== "F10" || event.repeat || event.altKey || event.ctrlKey || event.metaKey) {
+    return;
+  }
+
+  event.preventDefault();
+  uiPanel.hidden = !uiPanel.hidden;
+});
 
 bindResize(renderer, camera);
 

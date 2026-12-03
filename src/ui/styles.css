@@ -36,6 +36,11 @@
   backdrop-filter: blur(6px);
 }
 
+#ui[hidden],
+#assembly-hud[hidden] {
+  display: none;
+}
+
 #ui .ui-body {
   position: relative;
   flex: 1;
