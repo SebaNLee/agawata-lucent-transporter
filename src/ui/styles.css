@@ -405,6 +405,7 @@
   background: var(--ui-gold);
   -webkit-appearance: none;
   appearance: none;
+  will-change: transform; /* sliders consistent with fractional browser zoom levels */
 }
 
 #ui .ui-range__input::-moz-range-track {
