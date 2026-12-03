@@ -93,6 +93,7 @@ export const glassCanopyInterior = createShipMaterial({
   color: SHIP_COLORS.glass,
   roughness: 0.1,
   metalness: 0.1,
+  // transparent true and opacity makes only the interior glass translucid
   transparent: true,
   opacity: 0.6,
   depthWrite: false,
