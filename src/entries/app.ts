@@ -17,6 +17,7 @@ import { createCameraRig } from "../scene/cameras/rig.js";
 import { CAMERA_MODE_INFO } from "../scene/cameras/types.js";
 import { addSceneLights, createRenderer, createScene } from "../scene/setup.js";
 import { markShadows } from "../scene/shadows.js";
+import { createDashboardAnimator } from "../ships/agawata/fuselage/dashboard.js";
 import { createLandingGearAnimator } from "../ships/agawata/fuselage/landingGear.js";
 import {
   AGAWATA_VARIANTS,
@@ -75,6 +76,12 @@ hangar.root.add(crane.root, partsGroup, spawnPad.root);
 scene.add(hangar.root);
 scene.updateMatrixWorld(true);
 
+const dashboard = createDashboardAnimator(ship, {
+  hangar: hangar.root,
+  planet: exterior.root.getObjectByName("planet"),
+  sun: exterior.root.getObjectByName("sun"),
+});
+
 markShadows(crane.root);
 markShadows(partsGroup);
 markShadows(spawnPad.root, { cast: false });
@@ -106,16 +113,29 @@ function refreshAssemblyHud(): void {
 }
 
 const cameraRig = createCameraRig(renderer, [
+  createPilotCamera(ship),
   createHangarOrbitCamera(renderer.domElement),
   shipOrbit,
   craneCamera,
-  createPilotCamera(ship),
   createShipFollowCamera(ship),
   createWalkCamera(renderer.domElement, {
     bounds: walkBounds,
     blocked: (x, z) => Math.hypot(x, z) < platformRadius || isOnSpawnPad(x, z, 0.35),
   }),
 ]);
+
+// TODO original
+// const cameraRig = createCameraRig(renderer, [
+//   createHangarOrbitCamera(renderer.domElement),
+//   shipOrbit,
+//   craneCamera,
+//   createPilotCamera(ship),
+//   createShipFollowCamera(ship),
+//   createWalkCamera(renderer.domElement, {
+//     bounds: walkBounds,
+//     blocked: (x, z) => Math.hypot(x, z) < platformRadius || isOnSpawnPad(x, z, 0.35),
+//   }),
+// ]);
 
 const cameraOptions: readonly CameraOption[] = CAMERA_MODE_INFO.map(({ id, label, shortcut }) => ({
   id,
@@ -440,6 +460,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 1 / 60); // max 60FPS
   director.update(dt);
   landingGear.update(dt);
+  dashboard.update(dt);
   exterior.update(dt);
   cameraRig.update(dt);
   renderer.render(scene, cameraRig.active.camera);

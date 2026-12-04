@@ -3,6 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 import { createCamera } from "../scene/cameras/camera.js";
 import { addSceneLights, bindResize, createRenderer, createScene, frameObject } from "../scene/setup.js";
+import { createDashboardAnimator, type DashboardAnimator } from "../ships/agawata/fuselage/dashboard.js";
 import { buildFuselageAssembly } from "../ships/agawata/fuselage/index.js";
 import { ENGINE_IDS, ENGINE_LAYOUT, buildEngine, engineMount } from "../ships/agawata/engines/index.js";
 import { WING_IDS, buildWing, wingMount } from "../ships/agawata/wings/index.js";
@@ -116,6 +117,7 @@ let wireframeEnabled = false;
 let technicalViewEnabled = false;
 let edgesEnabled = false;
 let current: THREE.Object3D | undefined;
+let dashboardAnimator: DashboardAnimator | null = null;
 let wireframeView: WireframeView | null = null;
 let technicalView: TechnicalView | null = null;
 let edgeView: EdgeView | null = null;
@@ -180,6 +182,8 @@ function clearCurrent(): void {
     disposeObject(current);
     current = undefined;
   }
+
+  dashboardAnimator = null;
 }
 
 function applyDisplayModes(): void {
@@ -220,6 +224,7 @@ function rebuild(frame: boolean): void {
   current = option.create(currentParams());
   current.name = option.label;
   scene.add(current);
+  dashboardAnimator = createDashboardAnimator(current);
   applyDisplayModes();
 
   if (frame) {
@@ -316,7 +321,9 @@ window.addEventListener("keydown", (event) => {
 
 bindResize(renderer, camera);
 
+const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
+  dashboardAnimator?.update(Math.min(clock.getDelta(), 1 / 60));
   controls.update();
   renderer.render(scene, camera);
 });

@@ -9,11 +9,10 @@ import {
   metalSecondary,
   glassCanopyExterior,
   glassCanopyInterior,
-  hullBellyDark,
 } from "../../materials/surfaces.js";
-import { emissivePanelWhite } from "../../materials/glow.js";
 import { pointsAtZ } from "../../geometry/points.js";
 import { mirrorCloneX } from "../../geometry/mirror.js";
+import { buildDashboard } from "./dashboard.js";
 
 const VISOR_HW = 0.47;
 const VISOR_TOP = [2.75, 2.45, 2.2];
@@ -207,37 +206,8 @@ export function buildCockpit(): THREE.Group {
   g.add(platesR);
   g.add(mirrorCloneX(platesR, "visorPlatesL"));
 
-  // cockpit interior dashboard
-  const dashboard = new THREE.Group();
-  dashboard.name = "dashboard";
-
-  const DASH_W = 0.8;
-  const DASH_H = 0.2;
-  const DASH_D = 0.25;
-  const dashBlock = new THREE.Mesh(new THREE.BoxGeometry(DASH_W, DASH_H, DASH_D), hullBellyDark);
-  dashBlock.name = "dashboardBlock";
-  dashBlock.position.set(0, 0, 0);
-  dashboard.add(dashBlock);
-  dashboard.position.set(0, 1.6, 3.4);
-  dashboard.rotation.x = 0.12;
-  g.add(dashboard);
-
-  // emissive cockpit white decor
-  const EMBEDED_Y = DASH_H / 2 + 0.005;
-  const lines: Array<{ x: number; z: number; w: number }> = [
-    { x: 0.15, z: -0.04, w: 0.4 },
-    { x: 0.2, z: 0, w: 0.3 },
-    { x: 0.2, z: 0.04, w: 0.3 },
-    { x: -0.25, z: 0.04, w: 0.25 },
-    { x: -0.22, z: 0.08, w: 0.3 },
-  ];
-  for (let i = 0; i < lines.length; i++) {
-    const l = lines[i];
-    const line = new THREE.Mesh(new THREE.BoxGeometry(l.w, 0.001, 0.0005), emissivePanelWhite);
-    line.name = `dashboardLine${i}`;
-    line.position.set(l.x, EMBEDED_Y, l.z);
-    dashboard.add(line);
-  }
+  // cockpit interior dashboard + holographic radar
+  g.add(buildDashboard());
 
   // cockpit camera mount
   const pilotCameraMount = new THREE.Object3D();
