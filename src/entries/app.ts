@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { createAssemblyDirector } from "../assembly/director.js";
 import { createSpawnPad, isOnSpawnPad, placeOnPad } from "../assembly/spawnPad.js";
 import { buildCrane } from "../crane/crane.js";
+import { createCollisionDetector, type CollisionTarget } from "../flight/collisions.js";
 import { createFlightController } from "../flight/controls.js";
 import { createLaunchSequence } from "../flight/launch.js";
 import { HALF_D, HALF_W, WALL } from "../hangar/config.js";
@@ -34,7 +35,7 @@ import { createShipPanel, type CameraOption, type ShipPanelState } from "../ui/s
 import "../ui/styles.css";
 
 type AppPhase = "assembly" | "construction" | "flight";
-type FlightPhase = "ready" | "launching" | "flying";
+type FlightPhase = "ready" | "launching" | "flying" | "crashed";
 
 let appPhase: AppPhase = "assembly";
 let flightPhase: FlightPhase = "ready";
@@ -67,6 +68,9 @@ const landingGear = createLandingGearAnimator(ship);
 
 const restPosition = ship.position.clone();
 const restQuaternion = ship.quaternion.clone();
+const shipWorldPosition = new THREE.Vector3();
+let shipRadius = 5;
+let crashTarget: CollisionTarget | null = null;
 
 const flight = createFlightController({
   ship,
@@ -98,6 +102,20 @@ hangar.root.add(crane.root, partsGroup, spawnPad.root);
 scene.add(hangar.root);
 scene.updateMatrixWorld(true);
 
+const planetNode = exterior.root.getObjectByName("planet");
+const sunCoreNode = exterior.root.getObjectByName("sunCore");
+const hangarShellNode = hangar.root.getObjectByName("shell");
+
+if (planetNode === undefined || sunCoreNode === undefined || hangarShellNode === undefined) {
+  throw new Error("Missing collision target");
+}
+
+const collisions = createCollisionDetector({
+  planet: planetNode,
+  sunCore: sunCoreNode,
+  hangarShell: hangarShellNode,
+});
+
 const dashboard = createDashboardAnimator(ship, {
   hangar: hangar.root,
   planet: exterior.root.getObjectByName("planet"),
@@ -120,7 +138,13 @@ const platformRadius = PLATFORM.baseRadius + BOUND_PADDING;
 const shipOrbit = createShipOrbitCamera(renderer.domElement);
 const craneCamera = createCraneFollowCamera(crane);
 const shipFollowCamera = createShipFollowCamera(ship, {
-  getSpeed: () => (flightPhase === "flying" ? flight.speed : launch.speed),
+  getSpeed: () => {
+    if (flightPhase === "launching") {
+      return launch.speed;
+    }
+
+    return flightPhase === "flying" ? flight.speed : 0;
+  },
 });
 const assemblyStatus = requireElement("assembly-status");
 addFrameCorners(requireElement("assembly-hud"));
@@ -346,6 +370,22 @@ const flightTitle = requireElement("flight-title");
 const flightSubtitle = requireElement("flight-subtitle");
 const flightControls = requireElement("flight-controls");
 
+function crashLabel(target: CollisionTarget | null): string {
+  if (target === "planet") {
+    return "You hit the planet, good job :thumbsup:";
+  }
+
+  if (target === "sun") {
+    return "I mean... ok";
+  }
+
+  if (target === "hangar") {
+    return "Yeah, burn the boats they said (landing not implemented)";
+  }
+
+  return "You hit something";
+}
+
 function syncFlightHint(): void {
   if (appPhase !== "flight") {
     flightHint.hidden = true;
@@ -354,6 +394,7 @@ function syncFlightHint(): void {
 
   flightHint.hidden = false;
   flightHint.classList.toggle("is-flying", flightPhase === "flying");
+  flightHint.classList.toggle("is-crashed", flightPhase === "crashed");
 
   if (flightPhase === "ready") {
     flightTitle.textContent = "FLIGHT READY";
@@ -369,6 +410,13 @@ function syncFlightHint(): void {
     return;
   }
 
+  if (flightPhase === "crashed") {
+    flightTitle.textContent = "SKILL ISSUE";
+    flightSubtitle.textContent = crashLabel(crashTarget);
+    flightControls.textContent = "Esc to go back";
+    return;
+  }
+
   flightTitle.textContent = "FLIGHT";
   flightSubtitle.textContent = "W/S throttle · A/D roll · Mouse steer";
   flightControls.textContent = flight.isLocked ? "C camera · Esc to land" : "Click to capture mouse · Esc to land";
@@ -378,6 +426,7 @@ function resetShipToPad(): void {
   flight.disable();
   flight.reset();
   launch.reset();
+  crashTarget = null;
   ship.position.copy(restPosition);
   ship.quaternion.copy(restQuaternion);
   ship.updateMatrixWorld(true);
@@ -419,8 +468,24 @@ function beginFlying(initialSpeed: number): void {
     return;
   }
 
+  const bounds = new THREE.Box3().setFromObject(ship);
+  const sphere = bounds.getBoundingSphere(new THREE.Sphere());
+  shipRadius = Number.isFinite(sphere.radius) && sphere.radius > 0 ? sphere.radius : 5;
+
   flightPhase = "flying";
   flight.enable(initialSpeed);
+  syncFlightHint();
+}
+
+function handleCrash(target: CollisionTarget): void {
+  if (appPhase !== "flight" || flightPhase !== "flying") {
+    return;
+  }
+
+  flightPhase = "crashed";
+  crashTarget = target;
+  flight.disable();
+  flight.reset();
   syncFlightHint();
 }
 
@@ -495,7 +560,7 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "Escape") {
     if (appPhase === "flight") {
       event.preventDefault();
-      if (flightPhase === "ready") {
+      if (flightPhase === "ready" || flightPhase === "crashed") {
         returnToAssembly();
       } else {
         landAndReady();
@@ -589,6 +654,16 @@ renderer.setAnimationLoop(() => {
   landingGear.update(dt);
   launch.update(dt);
   flight.update(dt);
+
+  if (appPhase === "flight" && flightPhase === "flying") {
+    ship.getWorldPosition(shipWorldPosition);
+    const hit = collisions.check(shipWorldPosition, shipRadius);
+
+    if (hit !== null) {
+      handleCrash(hit);
+    }
+  }
+
   dashboard.update(dt);
   exterior.update(dt);
   cameraRig.update(dt);

@@ -13,6 +13,8 @@
   --ui-accent-hover: rgb(255 177 74 / 14%);
   --ui-gold: #c98a2a;
   --ui-gold-hover: #d99a3a;
+  --ui-danger: #ff5a4f;
+  --ui-danger-soft: rgb(255 90 79 / 16%);
   --ui-range-thumb-width: 8px;
   --ui-range-thumb-height: 12px;
   --ui-range-track-height: 1px;
@@ -499,6 +501,20 @@
   place-items: end center;
   padding-bottom: 2rem;
   transition: opacity 180ms ease;
+}
+
+#flight-hint.is-crashed {
+  place-items: center;
+  padding-bottom: 0;
+}
+
+#flight-hint.is-crashed .card {
+  border-color: var(--ui-danger);
+  box-shadow: 0 0 26px var(--ui-danger-soft);
+}
+
+#flight-hint.is-crashed strong {
+  color: var(--ui-danger);
 }
 
 #flight-hint .card {
