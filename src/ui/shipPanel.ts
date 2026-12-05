@@ -27,6 +27,7 @@ export interface ShipPanelActions {
   onGenerate(): void;
   onPauseToggle(): void;
   onComplete(): void;
+  onLaunch(): void;
   onRestart(): void;
   onCameraChange(id: CameraModeId): void;
   onToggleInteriorLights(): void;
@@ -121,6 +122,10 @@ export function createShipPanel(root: HTMLElement, actions: ShipPanelActions): S
     variant: "primary",
     wide: true,
   });
+  const launchButton = createButton("Launch", actions.onLaunch, {
+    variant: "primary",
+    wide: true,
+  });
   const pauseButton = createButton("Pause", actions.onPauseToggle);
   const completeButton = createButton("Complete", actions.onComplete);
   const restartButton = createButton("Restart", actions.onRestart, {
@@ -129,13 +134,21 @@ export function createShipPanel(root: HTMLElement, actions: ShipPanelActions): S
   const dirtyLine = el("p", "ui-dirty", "Pending config · Generate to apply");
   dirtyLine.hidden = true;
 
-  actionRow.append(generateButton.element, pauseButton.element, completeButton.element, restartButton.element);
+  actionRow.append(
+    generateButton.element,
+    launchButton.element,
+    pauseButton.element,
+    completeButton.element,
+    restartButton.element,
+  );
   assemblySection.append(el("h2", "ui-section__title", "Assembly"), actionRow, dirtyLine);
 
   const legendSection = el("section", "ui-section");
   legendSection.append(
     el("p", "ui-legend", "1-6 cameras · C cycle camera"),
     el("p", "ui-legend", "SPACE pause/continue · R restart"),
+    el("p", "ui-legend", "Launch enters flight mode"),
+    el("p", "ui-legend", "Flight: W/S throttle · A/D roll · mouse steer"),
     el("p", "ui-legend", "T use landing gear"),
     el("p", "ui-legend", "F10 hide interface"),
   );
@@ -172,6 +185,7 @@ export function createShipPanel(root: HTMLElement, actions: ShipPanelActions): S
       const configurable = state.status === "complete";
 
       generateButton.setDisabled(!configurable);
+      launchButton.setDisabled(!configurable);
       pauseButton.setDisabled(state.status === "complete");
       pauseButton.setLabel(state.status === "paused" ? "Continue" : "Pause");
       completeButton.setDisabled(state.status === "complete");

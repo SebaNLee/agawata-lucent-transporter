@@ -487,12 +487,18 @@
   inset: 0;
   display: grid;
   place-items: center;
-  pointer-events: auto;
+  pointer-events: none;
   z-index: 20;
 }
 
 #flight-hint[hidden] {
   display: none;
+}
+
+#flight-hint.is-flying {
+  place-items: end center;
+  padding-bottom: 2rem;
+  transition: opacity 180ms ease;
 }
 
 #flight-hint .card {
@@ -502,7 +508,11 @@
   font-size: 0.8rem;
   text-align: center;
   backdrop-filter: blur(8px);
-  cursor: pointer;
+  pointer-events: none;
+}
+
+#flight-hint.is-flying .card {
+  opacity: 0.86;
 }
 
 #flight-hint strong {
