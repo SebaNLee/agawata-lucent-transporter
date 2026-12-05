@@ -4,6 +4,7 @@ import { createAssemblyDirector } from "../assembly/director.js";
 import { createSpawnPad, isOnSpawnPad, placeOnPad } from "../assembly/spawnPad.js";
 import { buildCrane } from "../crane/crane.js";
 import { HALF_D, HALF_W, WALL } from "../hangar/config.js";
+import { buildHangarDecor } from "../hangar/decor.js";
 import { buildExterior } from "../hangar/exterior/index.js";
 import { buildHangar } from "../hangar/hangar.js";
 import { PLATFORM, PLATFORM_TOP } from "../hangar/platform.js";
@@ -72,7 +73,7 @@ for (const part of assembly.parts) {
 }
 
 const hangar = buildHangar(ship);
-hangar.root.add(crane.root, partsGroup, spawnPad.root);
+hangar.root.add(buildHangarDecor(renderer), crane.root, partsGroup, spawnPad.root);
 scene.add(hangar.root);
 scene.updateMatrixWorld(true);
 
@@ -113,29 +114,16 @@ function refreshAssemblyHud(): void {
 }
 
 const cameraRig = createCameraRig(renderer, [
-  createPilotCamera(ship),
   createHangarOrbitCamera(renderer.domElement),
   shipOrbit,
   craneCamera,
+  createPilotCamera(ship),
   createShipFollowCamera(ship),
   createWalkCamera(renderer.domElement, {
     bounds: walkBounds,
     blocked: (x, z) => Math.hypot(x, z) < platformRadius || isOnSpawnPad(x, z, 0.35),
   }),
 ]);
-
-// TODO original
-// const cameraRig = createCameraRig(renderer, [
-//   createHangarOrbitCamera(renderer.domElement),
-//   shipOrbit,
-//   craneCamera,
-//   createPilotCamera(ship),
-//   createShipFollowCamera(ship),
-//   createWalkCamera(renderer.domElement, {
-//     bounds: walkBounds,
-//     blocked: (x, z) => Math.hypot(x, z) < platformRadius || isOnSpawnPad(x, z, 0.35),
-//   }),
-// ]);
 
 const cameraOptions: readonly CameraOption[] = CAMERA_MODE_INFO.map(({ id, label, shortcut }) => ({
   id,
