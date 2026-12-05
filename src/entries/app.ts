@@ -3,8 +3,9 @@ import * as THREE from "three";
 import { createAssemblyDirector } from "../assembly/director.js";
 import { createSpawnPad, isOnSpawnPad, placeOnPad } from "../assembly/spawnPad.js";
 import { buildCrane } from "../crane/crane.js";
+import { createFlightController } from "../flight/controls.js";
+import { createLaunchSequence } from "../flight/launch.js";
 import { HALF_D, HALF_W, WALL } from "../hangar/config.js";
-import { buildHangarDecor } from "../hangar/decor.js";
 import { buildExterior } from "../hangar/exterior/index.js";
 import { buildHangar } from "../hangar/hangar.js";
 import { PLATFORM, PLATFORM_TOP } from "../hangar/platform.js";
@@ -33,8 +34,10 @@ import { createShipPanel, type CameraOption, type ShipPanelState } from "../ui/s
 import "../ui/styles.css";
 
 type AppPhase = "assembly" | "construction" | "flight";
+type FlightPhase = "ready" | "launching" | "flying";
 
 let appPhase: AppPhase = "assembly";
+let flightPhase: FlightPhase = "ready";
 
 function requireElement(id: string): HTMLElement {
   const element = document.getElementById(id);
@@ -62,6 +65,24 @@ const ship = assembly.root;
 seatAgawata(ship, PLATFORM_TOP);
 const landingGear = createLandingGearAnimator(ship);
 
+const restPosition = ship.position.clone();
+const restQuaternion = ship.quaternion.clone();
+
+const flight = createFlightController({
+  ship,
+  domElement: renderer.domElement,
+  onLockChange: () => syncFlightHint(),
+});
+
+const launch = createLaunchSequence({
+  ship,
+  gear: landingGear,
+  restPosition,
+  restQuaternion,
+  onPhaseChange: () => syncFlightHint(),
+  onComplete: (handoff) => beginFlying(handoff.speed),
+});
+
 const crane = buildCrane();
 const partsGroup = new THREE.Group();
 partsGroup.name = "agawata-parts";
@@ -72,8 +93,8 @@ for (const part of assembly.parts) {
   placeOnPad(part.object);
 }
 
-const hangar = buildHangar(ship);
-hangar.root.add(buildHangarDecor(renderer), crane.root, partsGroup, spawnPad.root);
+const hangar = buildHangar(ship, renderer);
+hangar.root.add(crane.root, partsGroup, spawnPad.root);
 scene.add(hangar.root);
 scene.updateMatrixWorld(true);
 
@@ -98,6 +119,9 @@ const platformRadius = PLATFORM.baseRadius + BOUND_PADDING;
 
 const shipOrbit = createShipOrbitCamera(renderer.domElement);
 const craneCamera = createCraneFollowCamera(crane);
+const shipFollowCamera = createShipFollowCamera(ship, {
+  getSpeed: () => (flightPhase === "flying" ? flight.speed : launch.speed),
+});
 const assemblyStatus = requireElement("assembly-status");
 addFrameCorners(requireElement("assembly-hud"));
 let lastStatus = "";
@@ -118,7 +142,7 @@ const cameraRig = createCameraRig(renderer, [
   shipOrbit,
   craneCamera,
   createPilotCamera(ship),
-  createShipFollowCamera(ship),
+  shipFollowCamera,
   createWalkCamera(renderer.domElement, {
     bounds: walkBounds,
     blocked: (x, z) => Math.hypot(x, z) < platformRadius || isOnSpawnPad(x, z, 0.35),
@@ -177,7 +201,7 @@ const director = createAssemblyDirector({
     syncPanel();
 
     if (state === "complete" && appPhase === "construction") {
-      enterFlight();
+      enterFlightReady();
     }
   },
   onPartMounted: () => {
@@ -214,6 +238,7 @@ const panel = createShipPanel(uiPanel, {
     }
   },
   onComplete: () => director.complete(),
+  onLaunch: () => enterFlightReady(),
   onRestart: () => {
     appPhase = "construction";
     director.restart();
@@ -317,26 +342,117 @@ if (flightCard !== null) {
   addFrameCorners(flightCard);
 }
 
-function enterFlight(): void {
-  if (appPhase === "flight") {
+const flightTitle = requireElement("flight-title");
+const flightSubtitle = requireElement("flight-subtitle");
+const flightControls = requireElement("flight-controls");
+
+function syncFlightHint(): void {
+  if (appPhase !== "flight") {
+    flightHint.hidden = true;
     return;
   }
+
+  flightHint.hidden = false;
+  flightHint.classList.toggle("is-flying", flightPhase === "flying");
+
+  if (flightPhase === "ready") {
+    flightTitle.textContent = "FLIGHT READY";
+    flightSubtitle.textContent = "Space to launch";
+    flightControls.textContent = "Esc to go back";
+    return;
+  }
+
+  if (flightPhase === "launching") {
+    flightTitle.textContent = "LAUNCHING";
+    flightSubtitle.textContent = "Ignition sequence";
+    flightControls.textContent = "Esc to abort";
+    return;
+  }
+
+  flightTitle.textContent = "FLIGHT";
+  flightSubtitle.textContent = "W/S throttle · A/D roll · Mouse steer";
+  flightControls.textContent = flight.isLocked ? "C camera · Esc to land" : "Click to capture mouse · Esc to land";
+}
+
+function resetShipToPad(): void {
+  flight.disable();
+  flight.reset();
+  launch.reset();
+  ship.position.copy(restPosition);
+  ship.quaternion.copy(restQuaternion);
+  ship.updateMatrixWorld(true);
+  landingGear.extend();
+}
+
+function enterFlightReady(): void {
+  if (appPhase === "flight" && flightPhase === "ready") {
+    return;
+  }
+
+  resetShipToPad();
   appPhase = "flight";
+  flightPhase = "ready";
   refreshPhaseHud();
   cameraRig.switchTo("chase");
+  shipFollowCamera.snap();
   toggleHUDVisibility();
-  flightHint.hidden = false;
+  syncFlightHint();
+}
+
+function startLaunch(): void {
+  if (appPhase !== "flight" || flightPhase !== "ready") {
+    return;
+  }
+
+  flightPhase = "launching";
+  flight.disable();
+  flight.reset();
+  cameraRig.switchTo("chase");
+  shipFollowCamera.snap();
+  launch.start();
+  flight.lock();
+  syncFlightHint();
+}
+
+function beginFlying(initialSpeed: number): void {
+  if (appPhase !== "flight") {
+    return;
+  }
+
+  flightPhase = "flying";
+  flight.enable(initialSpeed);
+  syncFlightHint();
+}
+
+function landAndReady(): void {
+  if (appPhase !== "flight") {
+    return;
+  }
+
+  flightPhase = "ready";
+  resetShipToPad();
+  cameraRig.switchTo("chase");
+  shipFollowCamera.snap();
+  syncFlightHint();
 }
 
 function returnToAssembly(): void {
   if (appPhase !== "flight") {
     return;
   }
+
+  resetShipToPad();
   appPhase = "assembly";
-  flightHint.hidden = true;
+  flightPhase = "ready";
   toggleHUDVisibility();
   refreshPhaseHud();
   cameraRig.switchTo("hangar");
+  syncFlightHint();
+}
+
+function toggleFlightCamera(): void {
+  const next = cameraRig.active.id === "chase" ? "pilot" : "chase";
+  cameraRig.switchTo(next);
 }
 
 function updateWalkHint(): void {
@@ -379,7 +495,11 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "Escape") {
     if (appPhase === "flight") {
       event.preventDefault();
-      returnToAssembly();
+      if (flightPhase === "ready") {
+        returnToAssembly();
+      } else {
+        landAndReady();
+      }
       return;
     }
     if (!flightHint.hidden) {
@@ -392,6 +512,9 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "Space") {
     event.preventDefault();
     if (appPhase === "flight") {
+      if (flightPhase === "ready") {
+        startLaunch();
+      }
       return;
     }
     director.toggle();
@@ -417,12 +540,20 @@ window.addEventListener("keydown", (event) => {
 
   if (event.code === "KeyC") {
     event.preventDefault();
-    cycleCamera();
+    if (appPhase === "flight") {
+      toggleFlightCamera();
+    } else {
+      cycleCamera();
+    }
     return;
   }
 
   const cameraId = shortcuts.get(event.code);
   if (cameraId === undefined) {
+    return;
+  }
+
+  if (appPhase === "flight" && cameraId !== "pilot" && cameraId !== "chase") {
     return;
   }
 
@@ -433,9 +564,17 @@ window.addEventListener("keydown", (event) => {
 renderer.domElement.addEventListener("click", () => {
   if (cameraRig.active.id === "walk") {
     cameraRig.active.lock?.();
+    return;
+  }
+
+  if (appPhase === "flight" && flightPhase === "flying" && !flight.isLocked) {
+    flight.lock();
   }
 });
-document.addEventListener("pointerlockchange", updateWalkHint);
+document.addEventListener("pointerlockchange", () => {
+  updateWalkHint();
+  syncFlightHint();
+});
 
 window.addEventListener("resize", () => {
   renderer.setPixelRatio(window.devicePixelRatio);
@@ -448,6 +587,8 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 1 / 60); // max 60FPS
   director.update(dt);
   landingGear.update(dt);
+  launch.update(dt);
+  flight.update(dt);
   dashboard.update(dt);
   exterior.update(dt);
   cameraRig.update(dt);
