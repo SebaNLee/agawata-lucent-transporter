@@ -3,7 +3,13 @@ import * as THREE from "three";
 import { chamferGeometry } from "./geometry/chamfer.js";
 import { evenly, gapsBetween, layoutBays, layoutPanels } from "./geometry/layout.js";
 import { HANGAR_COLORS } from "./materials/palette.js";
-import { buildColumns } from "./column.js";
+import {
+  getFloorColorTexture,
+  getFloorNormalTexture,
+  getHazardStripeTexture,
+  getWallColorTexture,
+} from "./materials/textures.js";
+import { buildColumnHazardDecals, buildColumns } from "./column.js";
 import {
   CEILING_LIGHTS,
   COLUMN_MARGIN,
@@ -55,13 +61,13 @@ function cladWall(
 
   put(span[0] + SINK, span[1] - SINK, -SINK, PANEL.skirt, PANEL.depth, {
     color: HANGAR_COLORS.floorPlate,
-    roughness: 0.6,
-    metalness: 0.45,
+    roughness: 0.55,
+    metalness: 0.5,
   });
   put(span[0] + SINK, span[1] - SINK, PANEL.cornice[0], PANEL.cornice[1], PANEL.depth, {
     color: HANGAR_COLORS.beam,
-    metalness: 0.7,
-    roughness: 0.5,
+    metalness: 0.5,
+    roughness: 0.55,
   });
 
   for (const [from, to] of gaps) {
@@ -86,9 +92,10 @@ function cladWall(
 
       for (let i = 0; i < panels.length; i++) {
         put(panels[i][0], panels[i][1], y0, y1, PANEL.depth, {
-          color: HANGAR_COLORS.wallPanel,
-          metalness: 0.55,
-          roughness: 0.5,
+          color: 0xffffff,
+          metalness: 0.5,
+          roughness: 0.55,
+          map: getWallColorTexture(),
         });
 
         if (i < panels.length - 1) {
@@ -107,9 +114,13 @@ function cladWall(
 
 function buildFloor(add: Add): void {
   add(new THREE.BoxGeometry(HANGAR.width + 2 * WALL, WALL, HANGAR.depth + 2 * WALL), [0, -WALL / 2, 0], {
-    color: HANGAR_COLORS.floor,
-    roughness: 0.9,
-    metalness: 0.3,
+    name: "hangarFloor",
+    color: 0xffffff,
+    roughness: 0.55,
+    metalness: 0.5,
+    map: getFloorColorTexture(),
+    normalMap: getFloorNormalTexture(),
+    normalScale: [0.45, 0.45],
   });
 }
 
@@ -171,7 +182,7 @@ function buildFrontWall(add: Add): void {
   }
 
   const frameZ = FRONT_Z - WALL / 2 - 0.17 + SINK;
-  const frame = { color: HANGAR_COLORS.column, metalness: 0.85, roughness: 0.35 } as const;
+  const frame = { color: HANGAR_COLORS.column, metalness: 0.5, roughness: 0.55 } as const;
   add(chamferGeometry(HANGAR.windowWidth + 1.4, 0.7, 0.34, 0.12), [0, top + 0.35, frameZ], frame);
   add(chamferGeometry(HANGAR.windowWidth + 1.4, 0.7, 0.34, 0.12), [0, HANGAR.windowSill - 0.35, frameZ], frame);
   for (const side of [1, -1] as const) {
@@ -203,13 +214,14 @@ function buildFrontWall(add: Add): void {
 
   add(chamferGeometry(HANGAR.width, 0.24, 0.9, 0.1), [0, 0.1, HALF_D - 0.4], {
     color: HANGAR_COLORS.beam,
-    metalness: 0.7,
-    roughness: 0.5,
+    metalness: 0.5,
+    roughness: 0.55,
   });
 }
 
 function buildCeiling(add: Add): void {
   add(new THREE.BoxGeometry(HANGAR.width + 2 * WALL, WALL, HANGAR.depth + 2 * WALL), [0, HEIGHT + WALL / 2, 0], {
+    name: "hangarCeiling",
     color: HANGAR_COLORS.ceiling,
     metalness: 0.5,
     roughness: 0.6,
@@ -218,13 +230,12 @@ function buildCeiling(add: Add): void {
   for (const [x, z] of CEILING_LIGHTS) {
     add(chamferGeometry(3.6, 0.22, 5.4, 0.06), [x, HEIGHT + 0.02, z], {
       color: HANGAR_COLORS.beam,
-      metalness: 0.7,
-      roughness: 0.5,
+      metalness: 0.5,
+      roughness: 0.6,
     });
   }
 }
 
-/** Paneles emisivos del techo, separados del shell para apagarlos con las luces. */
 export function buildCeilingGlow(): THREE.Group {
   const batch = createHangarSurfaceBatch();
   const add: Add = (geometry, position, options) => {
@@ -246,7 +257,7 @@ export function buildCeilingGlow(): THREE.Group {
 }
 
 function buildRails(add: Add): void {
-  const rail = { color: HANGAR_COLORS.column, metalness: 0.85, roughness: 0.35 } as const;
+  const rail = { color: HANGAR_COLORS.column, metalness: 0.5, roughness: 0.55 } as const;
 
   for (const side of [1, -1] as const) {
     add(chamferGeometry(0.7, 0.55, HANGAR.depth - 2, 0.15), [side * HANGAR.railX, HEIGHT - 0.25, 0], rail);
@@ -254,8 +265,8 @@ function buildRails(add: Add): void {
 
   add(chamferGeometry(2 * HANGAR.railX + 0.2, 0.5, 0.8, 0.15), [0, HEIGHT - 0.7, 0], {
     color: HANGAR_COLORS.beam,
-    metalness: 0.8,
-    roughness: 0.4,
+    metalness: 0.5,
+    roughness: 0.55,
   });
 }
 
@@ -268,8 +279,7 @@ function seamGrid(batch: HangarSurfaceBatch, y: number): void {
   }
 }
 
-function buildSeams(batch: HangarSurfaceBatch): void {
-  seamGrid(batch, 0.03);
+function buildCeilingSeams(batch: HangarSurfaceBatch): void {
   seamGrid(batch, HEIGHT - 0.03);
 }
 
@@ -287,10 +297,12 @@ export function buildShell(): THREE.Group {
   buildFrontWall(add);
   buildCeiling(add);
   buildRails(add);
-  buildSeams(batch);
+  buildCeilingSeams(batch);
   for (const side of [1, -1] as const) {
     buildColumns(batch, side, HALF_W, HEIGHT);
   }
 
-  return batch.build("shell");
+  const shell = batch.build("shell");
+  shell.add(buildColumnHazardDecals(HALF_W, getHazardStripeTexture()));
+  return shell;
 }

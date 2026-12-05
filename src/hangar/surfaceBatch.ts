@@ -1,15 +1,23 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
+import { ensurePlanarUVs } from "./geometry/uv.js";
 import { HANGAR_COLORS } from "./materials/palette.js";
 
-/** Acabado de un sólido del hangar: color, emisión y respuesta a la luz. */
 export interface HangarSurfaceOptions {
+  name?: string;
   color?: number;
   roughness?: number;
   metalness?: number;
   emissive?: number;
   emissiveIntensity?: number;
+  map?: THREE.Texture;
+  normalMap?: THREE.Texture;
+  normalScale?: readonly [number, number];
+  envMap?: THREE.Texture;
+  envMapIntensity?: number;
+  clearcoat?: number;
+  clearcoatRoughness?: number;
 }
 
 export interface HangarSurfaceBatch {
@@ -20,12 +28,27 @@ export interface HangarSurfaceBatch {
 
 const plain = (geometry: THREE.BufferGeometry): THREE.BufferGeometry => {
   const normalized = geometry.index === null ? geometry : geometry.toNonIndexed();
-  normalized.deleteAttribute("uv");
+  ensurePlanarUVs(normalized);
   return normalized;
 };
 
+const textureKey = (texture: THREE.Texture | undefined): string => texture?.uuid ?? "";
+
 const materialKey = (options: HangarSurfaceOptions): string =>
-  [options.color, options.roughness, options.metalness, options.emissive, options.emissiveIntensity].join("|");
+  [
+    options.color,
+    options.roughness,
+    options.metalness,
+    options.emissive,
+    options.emissiveIntensity,
+    textureKey(options.map),
+    textureKey(options.normalMap),
+    textureKey(options.envMap),
+    options.normalScale?.join(","),
+    options.envMapIntensity,
+    options.clearcoat,
+    options.clearcoatRoughness,
+  ].join("|");
 
 export function createHangarSurfaceBatch(): HangarSurfaceBatch {
   const fills = new Map<string, { options: HangarSurfaceOptions; geometries: THREE.BufferGeometry[] }>();
@@ -63,18 +86,37 @@ export function createHangarSurfaceBatch(): HangarSurfaceBatch {
         continue;
       }
 
-      const material = new THREE.MeshStandardMaterial({
+      const materialParameters = {
         color: options.color ?? HANGAR_COLORS.wall,
         roughness: options.roughness ?? 0.6,
         metalness: options.metalness ?? 0.4,
         emissive: options.emissive ?? 0x000000,
         emissiveIntensity: options.emissiveIntensity ?? 1,
-      });
+        map: options.map ?? null,
+        normalMap: options.normalMap ?? null,
+        ...(options.normalScale === undefined ? {} : { normalScale: new THREE.Vector2(...options.normalScale) }),
+        envMap: options.envMap ?? null,
+        envMapIntensity: options.envMapIntensity ?? 1,
+      };
+
+      const material =
+        options.clearcoat === undefined
+          ? new THREE.MeshStandardMaterial(materialParameters)
+          : new THREE.MeshPhysicalMaterial({
+              ...materialParameters,
+              clearcoat: options.clearcoat,
+              clearcoatRoughness: options.clearcoatRoughness ?? 0,
+            });
+
       material.polygonOffset = true;
       material.polygonOffsetFactor = 1;
       material.polygonOffsetUnits = 1;
 
-      group.add(new THREE.Mesh(merged, material));
+      const mesh = new THREE.Mesh(merged, material);
+      if (options.name !== undefined) {
+        mesh.name = options.name;
+      }
+      group.add(mesh);
     }
 
     for (const [color, positions] of lines) {

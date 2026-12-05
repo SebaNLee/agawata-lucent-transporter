@@ -62,8 +62,8 @@ function addRibLights(
 
   const frameOptions: HangarSurfaceOptions = {
     color: HANGAR_COLORS.beam,
-    metalness: 0.7,
-    roughness: 0.5,
+    metalness: 0.5,
+    roughness: 0.55,
   };
   const lightOptions: HangarSurfaceOptions = {
     color: HANGAR_COLORS.glowCool,
@@ -122,11 +122,46 @@ export function buildColumns(batch: HangarSurfaceBatch, side: 1 | -1, wallX: num
       curveSegments: 1,
     });
     body.translate(0, 0, bevel - COLUMN.width / 2);
-    batch.solid(place(body), { color: HANGAR_COLORS.column, roughness: 0.85, metalness: 0.15 });
+    batch.solid(place(body), { color: HANGAR_COLORS.column, roughness: 0.7, metalness: 0.35 });
 
     for (let i = 0; i < COLUMN.ribs; i++) {
       const y0 = start + i * pitch;
       addRibLights(batch, place, y0, y0 + COLUMN.ribHeight);
     }
   }
+}
+
+export function buildColumnHazardDecals(wallX: number, texture: THREE.Texture): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "column-hazard-decals";
+
+  const width = COLUMN.width - COLUMN.bevel * 2 - 0.5;
+  const height = 0.34;
+  const geometry = new THREE.PlaneGeometry(width, height);
+  const material = new THREE.MeshStandardMaterial({
+    map: texture,
+    transparent: true,
+    alphaTest: 0.05,
+    opacity: 0.9,
+    roughness: 0.55,
+    metalness: 0.2,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+
+  for (const side of [1, -1] as const) {
+    for (const z of COLUMN.positions) {
+      const decal = new THREE.Mesh(geometry, material);
+      decal.name = `columnHazard${side > 0 ? "R" : "L"}${z}`;
+      decal.position.set(side * (wallX - COLUMN.base - 0.02), height / 2 + 0.01, z);
+      decal.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+      decal.renderOrder = 2;
+      group.add(decal);
+    }
+  }
+
+  return group;
 }

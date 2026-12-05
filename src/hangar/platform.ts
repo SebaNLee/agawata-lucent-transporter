@@ -60,13 +60,25 @@ export function buildPlatform(): THREE.Group {
     PLATFORM.baseHeight,
     PLATFORM.baseChamfer,
     baseTop - PLATFORM.sink - PLATFORM.baseHeight / 2,
-    { color: HANGAR_COLORS.platformBase, metalness: 0.7, roughness: 0.9 },
+    { color: HANGAR_COLORS.platformBase, metalness: 0.5, roughness: 0.6 },
   );
 
   addDisc(batch, PLATFORM.radius, PLATFORM.height, PLATFORM.chamfer, PLATFORM_TOP - PLATFORM.height / 2, {
     color: HANGAR_COLORS.platform,
-    metalness: 0.8,
-    roughness: 0.9,
+    metalness: 0.5,
+    roughness: 0.55,
+  });
+
+  const rimRadius = PLATFORM.radius + (PLATFORM.baseRadius - PLATFORM.radius) * 0.5;
+  const rim = new THREE.TorusGeometry(rimRadius, 0.035, 8, PLATFORM.segments)
+    .rotateX(-Math.PI / 2)
+    .translate(0, baseTop - PLATFORM.sink + 0.006, 0);
+  batch.solid(rim, {
+    color: 0xe8f4ff,
+    emissive: 0xe8f4ff,
+    emissiveIntensity: 2.4,
+    metalness: 0,
+    roughness: 0.85,
   });
 
   return batch.build("platform");

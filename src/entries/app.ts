@@ -7,6 +7,7 @@ import { createCollisionDetector, type CollisionTarget } from "../flight/collisi
 import { createFlightController } from "../flight/controls.js";
 import { createLaunchSequence } from "../flight/launch.js";
 import { HALF_D, HALF_W, WALL } from "../hangar/config.js";
+import { captureHangarEnvironment } from "../hangar/environment.js";
 import { buildExterior } from "../hangar/exterior/index.js";
 import { buildHangar } from "../hangar/hangar.js";
 import { PLATFORM, PLATFORM_TOP } from "../hangar/platform.js";
@@ -97,10 +98,40 @@ for (const part of assembly.parts) {
   placeOnPad(part.object);
 }
 
-const hangar = buildHangar(ship, renderer);
+const hangar = buildHangar(ship);
 hangar.root.add(crane.root, partsGroup, spawnPad.root);
 scene.add(hangar.root);
 scene.updateMatrixWorld(true);
+
+const floor = hangar.root.getObjectByName("hangarFloor");
+if (floor === undefined) {
+  throw new Error("Missing hangarFloor");
+}
+
+const environment = captureHangarEnvironment(renderer, scene, {
+  position: new THREE.Vector3(0, 1, 0),
+  hide: [ship, crane.root, partsGroup, spawnPad.root, floor],
+  excludeNames: ["sun", "sunCore", "sunGlow", "hangar-lights"],
+  resolution: 256,
+});
+
+scene.environment = environment;
+scene.environmentIntensity = 0.25;
+
+if (!(floor instanceof THREE.Mesh) || !(floor.material instanceof THREE.MeshStandardMaterial)) {
+  throw new Error("Invalid hangarFloor material");
+}
+
+floor.material.envMap = environment;
+floor.material.envMapIntensity = 0.25;
+floor.material.needsUpdate = true;
+
+const ceiling = hangar.root.getObjectByName("hangarCeiling");
+if (ceiling instanceof THREE.Mesh && ceiling.material instanceof THREE.MeshStandardMaterial) {
+  ceiling.material.envMap = environment;
+  ceiling.material.envMapIntensity = 0.25;
+  ceiling.material.needsUpdate = true;
+}
 
 const planetNode = exterior.root.getObjectByName("planet");
 const sunCoreNode = exterior.root.getObjectByName("sunCore");

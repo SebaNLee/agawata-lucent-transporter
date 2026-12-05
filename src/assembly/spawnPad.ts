@@ -47,18 +47,18 @@ export function createSpawnPad(): SpawnPad {
 
   const bodyMaterial = new THREE.MeshStandardMaterial({
     color: HANGAR_COLORS.floorPlate,
-    metalness: 0.72,
-    roughness: 0.5,
+    metalness: 0.5,
+    roughness: 0.55,
   });
   const deckMaterial = new THREE.MeshStandardMaterial({
     color: 0x0a1416,
-    metalness: 0.9,
-    roughness: 0.42,
+    metalness: 0.5,
+    roughness: 0.55,
   });
   const postMaterial = new THREE.MeshStandardMaterial({
     color: HANGAR_COLORS.beam,
-    metalness: 0.8,
-    roughness: 0.38,
+    metalness: 0.5,
+    roughness: 0.55,
   });
   const edgeMaterial = new THREE.MeshBasicMaterial({
     color: HANGAR_COLORS.glowCool,
@@ -87,7 +87,6 @@ export function createSpawnPad(): SpawnPad {
   body.position.y = SPAWN_PAD.height / 2;
   root.add(body);
 
-  // La tapa se eleva 2 mm sobre el cuerpo para evitar z-fighting con su cara superior.
   const DECK_THICKNESS = 0.012;
   const DECK_LIFT = 0.002;
   const deck = new THREE.Mesh(new THREE.BoxGeometry(5.62, DECK_THICKNESS, 5.62), deckMaterial);
