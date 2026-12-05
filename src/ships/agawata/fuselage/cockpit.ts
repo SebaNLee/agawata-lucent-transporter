@@ -12,7 +12,7 @@ import {
 } from "../../materials/surfaces.js";
 import { pointsAtZ } from "../../geometry/points.js";
 import { mirrorCloneX } from "../../geometry/mirror.js";
-import { buildDashboard } from "./dashboard.js";
+import { buildDashboard } from "./dashboard/index.js";
 
 const VISOR_HW = 0.47;
 const VISOR_TOP = [2.75, 2.45, 2.2];

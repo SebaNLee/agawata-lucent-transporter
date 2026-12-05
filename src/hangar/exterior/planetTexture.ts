@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 
+import { canvasTexture, makeCanvas } from "../../materials/canvas.js";
+
 const SEED = 22;
 const FBM_OCTAVES = 4;
 const FBM_NORMALIZATION = 0.9375;
@@ -12,25 +14,7 @@ const PLANET_TEXTURE = {
   seed: SEED,
 } as const;
 
-type CanvasPair = {
-  readonly canvas: HTMLCanvasElement;
-  readonly ctx: CanvasRenderingContext2D;
-};
-
 const perlin = new ImprovedNoise();
-
-function makeCanvas(width: number, height: number): CanvasPair {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-
-  const ctx = canvas.getContext("2d");
-  if (ctx === null) {
-    throw new Error("2D canvas context is not available");
-  }
-
-  return { canvas, ctx };
-}
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
@@ -136,12 +120,12 @@ export function getPlanetTexture(): THREE.CanvasTexture {
     return planetTexture;
   }
 
-  const texture = new THREE.CanvasTexture(paintPlanet(PLANET_TEXTURE.seed));
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.anisotropy = PLANET_TEXTURE.anisotropy;
-  texture.needsUpdate = true;
+  const texture = canvasTexture(paintPlanet(PLANET_TEXTURE.seed), {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.ClampToEdgeWrapping,
+    anisotropy: PLANET_TEXTURE.anisotropy,
+  });
 
   planetTexture = texture;
   return texture;

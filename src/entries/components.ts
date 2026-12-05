@@ -3,7 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 import { createCamera } from "../scene/cameras/camera.js";
 import { addSceneLights, bindResize, createRenderer, createScene, frameObject } from "../scene/setup.js";
-import { createDashboardAnimator, type DashboardAnimator } from "../ships/agawata/fuselage/dashboard.js";
+import { createDashboardAnimator, type DashboardAnimator } from "../ships/agawata/fuselage/dashboard/index.js";
 import { buildFuselageAssembly } from "../ships/agawata/fuselage/index.js";
 import { ENGINE_IDS, ENGINE_LAYOUT, buildEngine, engineMount } from "../ships/agawata/engines/index.js";
 import { WING_IDS, buildWing, wingMount } from "../ships/agawata/wings/index.js";

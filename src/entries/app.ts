@@ -17,7 +17,7 @@ import { createCameraRig } from "../scene/cameras/rig.js";
 import { CAMERA_MODE_INFO } from "../scene/cameras/types.js";
 import { addSceneLights, createRenderer, createScene } from "../scene/setup.js";
 import { markShadows } from "../scene/shadows.js";
-import { createDashboardAnimator } from "../ships/agawata/fuselage/dashboard.js";
+import { createDashboardAnimator } from "../ships/agawata/fuselage/dashboard/index.js";
 import { createLandingGearAnimator } from "../ships/agawata/fuselage/landingGear.js";
 import {
   AGAWATA_VARIANTS,

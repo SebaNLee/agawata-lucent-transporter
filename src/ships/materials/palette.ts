@@ -31,3 +31,49 @@ export const SHIP_COLORS = {
   glowVioletEmissive: 0x8b3fe8,
   orangeEmissive: 0x903300,
 } as const;
+
+export const DASHBOARD_MAP_COLORS = {
+  // hologram
+  amber: 0xff9a3c,
+  amberBright: 0xffc46a,
+  beamCore: 0xffd28c,
+  gridBright: 0xffbe6e,
+  gridSoft: 0xffb964,
+  gridTop: 0xffc878,
+  warning: 0xffb14a,
+
+  // screen
+  screenBackground: 0x040b10,
+  screenPanel: 0x07131b,
+  screenLine: 0x80ebff,
+  screenHot: 0xd8fbff,
+  screenScan: 0x96f0ff,
+  screenSweep: 0xb4faff,
+
+  // markers
+  marker: {
+    ship: 0xeaffff,
+    hangar: 0xaeb8c2,
+    planet: 0x4b9dff,
+    sun: 0xffd45e,
+  },
+  markerEmissive: {
+    ship: 0x8fe8ff,
+    hangar: 0x46515c,
+    planet: 0x1558d6,
+    sun: 0xffa000,
+  },
+} as const;
+
+export function cssColor(color: number, alpha = 1): string {
+  const r = (color >> 16) & 0xff;
+  const g = (color >> 8) & 0xff;
+  const b = color & 0xff;
+  const a = Math.min(1, Math.max(0, alpha));
+
+  if (a === 1) {
+    return `#${color.toString(16).padStart(6, "0")}`;
+  }
+
+  return `rgba(${r}, ${g}, ${b}, ${a})`;
+}

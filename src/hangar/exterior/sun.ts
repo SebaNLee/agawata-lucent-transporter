@@ -1,41 +1,14 @@
 import * as THREE from "three";
 
+import { canvasTexture, makeCanvas } from "../../materials/canvas.js";
 import { EXTERIOR } from "./planet.js";
 
 const TEXTURE_SIZE = 512;
 
-type CanvasPair = {
-  readonly canvas: HTMLCanvasElement;
-  readonly ctx: CanvasRenderingContext2D;
-};
-
-function makeCanvas(size: number): CanvasPair {
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-
-  const ctx = canvas.getContext("2d");
-  if (ctx === null) {
-    throw new Error("2D canvas context is not available");
-  }
-
-  return { canvas, ctx };
-}
-
-function toTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.anisotropy = 8;
-  texture.needsUpdate = true;
-  return texture;
-}
-
 function paintGlow(): HTMLCanvasElement {
   const size = TEXTURE_SIZE;
   const radius = size / 2;
-  const { canvas, ctx } = makeCanvas(size);
+  const { canvas, ctx } = makeCanvas(size, size);
 
   const gradient = ctx.createRadialGradient(radius, radius, 0, radius, radius, radius);
   gradient.addColorStop(0, "rgba(255, 255, 248, 1)");
@@ -55,7 +28,11 @@ let sunGlowTexture: THREE.CanvasTexture | undefined;
 
 function getSunGlowTexture(): THREE.CanvasTexture {
   if (sunGlowTexture === undefined) {
-    sunGlowTexture = toTexture(paintGlow());
+    sunGlowTexture = canvasTexture(paintGlow(), {
+      anisotropy: 8,
+      wrapS: THREE.ClampToEdgeWrapping,
+      wrapT: THREE.ClampToEdgeWrapping,
+    });
   }
   return sunGlowTexture;
 }
