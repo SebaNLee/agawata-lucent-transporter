@@ -36,10 +36,7 @@ export const DASHBOARD_MAP_COLORS = {
   // hologram
   amber: 0xff9a3c,
   amberBright: 0xffc46a,
-  beamCore: 0xffd28c,
   gridBright: 0xffbe6e,
-  gridSoft: 0xffb964,
-  gridTop: 0xffc878,
   warning: 0xffb14a,
 
   // screen

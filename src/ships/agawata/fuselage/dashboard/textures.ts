@@ -2,12 +2,11 @@ import * as THREE from "three";
 
 import { canvasTexture, makeCanvas } from "../../../../materials/canvas.js";
 import { cssColor, DASHBOARD_MAP_COLORS, SHIP_COLORS } from "../../../materials/palette.js";
-import { BEAM_TEXTURE, CYLINDER_TEXTURE, DOME_TEXTURE, SCREEN, TEXTURE_ANISOTROPY } from "./config.js";
+import { DOME_TEXTURE, PROJECTION_TEXTURE, SCREEN, TEXTURE_ANISOTROPY } from "./config.js";
 
 let dashboardTexture: THREE.CanvasTexture | undefined;
 let domeTexture: THREE.CanvasTexture | undefined;
-let cylinderTexture: THREE.CanvasTexture | undefined;
-let beamTexture: THREE.CanvasTexture | undefined;
+let projectionTexture: THREE.CanvasTexture | undefined;
 
 function paintDashboard(): HTMLCanvasElement {
   const { canvas, ctx } = makeCanvas(SCREEN.width, SCREEN.height);
@@ -29,7 +28,6 @@ function paintDashboard(): HTMLCanvasElement {
   ctx.lineWidth = 5;
   ctx.strokeRect(7, 7, w - 14, h - 14);
 
-  // Radar pequeño de la izquierda.
   panel(22, 22, 222, 212);
   const cx = 133;
   const cy = 128;
@@ -85,7 +83,6 @@ function paintDashboard(): HTMLCanvasElement {
     ctx.fillRect(340, y, 300 * bars[i][1], 17);
   }
 
-  // Lecturas de la derecha.
   panel(710, 22, 292, 212);
   ctx.fillStyle = cssColor(DASHBOARD_MAP_COLORS.screenLine, 0.28);
   ctx.font = "bold 18px monospace";
@@ -107,7 +104,6 @@ function paintDashboard(): HTMLCanvasElement {
     ctx.fillText(readings[i][1], 860, y + 1);
   }
 
-  // Scanlines.
   ctx.fillStyle = cssColor(DASHBOARD_MAP_COLORS.screenScan, 0.035);
   for (let y = 0; y < h; y += 4) {
     ctx.fillRect(0, y, w, 1);
@@ -122,7 +118,7 @@ function paintDome(): HTMLCanvasElement {
   const h = DOME_TEXTURE.height;
 
   ctx.clearRect(0, 0, w, h);
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 0.05;
 
   for (let i = 0; i <= 24; i += 1) {
     const x = (i / 24) * w;
@@ -138,7 +134,7 @@ function paintDome(): HTMLCanvasElement {
     const y = (i / 12) * h;
     ctx.strokeStyle =
       i % 3 === 0 ? cssColor(DASHBOARD_MAP_COLORS.gridBright, 0.48) : cssColor(DASHBOARD_MAP_COLORS.amber, 0.22);
-    ctx.lineWidth = i % 3 === 0 ? 2.2 : 1.5;
+    ctx.lineWidth = i % 3 === 0 ? 2.2 : 1;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(w, y);
@@ -148,61 +144,16 @@ function paintDome(): HTMLCanvasElement {
   return canvas;
 }
 
-function paintCylinder(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(CYLINDER_TEXTURE.width, CYLINDER_TEXTURE.height);
-  const w = CYLINDER_TEXTURE.width;
-  const h = CYLINDER_TEXTURE.height;
-
-  ctx.clearRect(0, 0, w, h);
-  ctx.lineWidth = 1.5;
-
-  for (let i = 0; i <= 24; i += 1) {
-    const x = (i / 24) * w;
-    ctx.strokeStyle =
-      i % 6 === 0 ? cssColor(DASHBOARD_MAP_COLORS.gridSoft, 0.42) : cssColor(DASHBOARD_MAP_COLORS.amber, 0.22);
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, h);
-    ctx.stroke();
-  }
-
-  for (let i = 0; i <= 8; i += 1) {
-    const y = (i / 8) * h;
-    ctx.strokeStyle =
-      i === 0 ? cssColor(DASHBOARD_MAP_COLORS.gridTop, 0.5) : cssColor(DASHBOARD_MAP_COLORS.amber, 0.24);
-    ctx.lineWidth = i === 0 ? 2.2 : 1.4;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
-  }
-
-  // La parte inferior se desvanece: el canvas de abajo es el fondo del cilindro.
-  const fade = ctx.createLinearGradient(0, 0, 0, h);
-  fade.addColorStop(0, "rgba(0, 0, 0, 0)");
-  fade.addColorStop(0.45, "rgba(0, 0, 0, 0.08)");
-  fade.addColorStop(0.75, "rgba(0, 0, 0, 0.55)");
-  fade.addColorStop(1, "rgba(0, 0, 0, 1)");
-  ctx.globalCompositeOperation = "destination-out";
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, 0, w, h);
-  ctx.globalCompositeOperation = "source-over";
-
-  return canvas;
-}
-
-function paintBeam(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(BEAM_TEXTURE.width, BEAM_TEXTURE.height);
-  const h = BEAM_TEXTURE.height;
+function paintProjection(): HTMLCanvasElement {
+  const { canvas, ctx } = makeCanvas(PROJECTION_TEXTURE.width, PROJECTION_TEXTURE.height);
+  const h = PROJECTION_TEXTURE.height;
 
   const gradient = ctx.createLinearGradient(0, 0, 0, h);
-  gradient.addColorStop(0, cssColor(DASHBOARD_MAP_COLORS.amber, 0));
-  gradient.addColorStop(0.35, cssColor(DASHBOARD_MAP_COLORS.amber, 0.42));
-  gradient.addColorStop(0.5, cssColor(DASHBOARD_MAP_COLORS.beamCore, 0.65));
-  gradient.addColorStop(0.65, cssColor(DASHBOARD_MAP_COLORS.amber, 0.42));
-  gradient.addColorStop(1, cssColor(DASHBOARD_MAP_COLORS.amber, 0));
+  gradient.addColorStop(0, "rgba(255, 255, 255, 0)");
+  gradient.addColorStop(0.55, "rgba(255, 255, 255, 0.12)");
+  gradient.addColorStop(1, "rgba(255, 255, 255, 0.35)");
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, BEAM_TEXTURE.width, h);
+  ctx.fillRect(0, 0, PROJECTION_TEXTURE.width, h);
 
   return canvas;
 }
@@ -223,24 +174,13 @@ export function getDomeTexture(): THREE.CanvasTexture {
   return domeTexture;
 }
 
-export function getCylinderTexture(): THREE.CanvasTexture {
-  if (cylinderTexture === undefined) {
-    cylinderTexture = canvasTexture(paintCylinder(), {
-      anisotropy: TEXTURE_ANISOTROPY,
-      wrapS: THREE.RepeatWrapping,
-      wrapT: THREE.ClampToEdgeWrapping,
-    });
-  }
-  return cylinderTexture;
-}
-
-export function getBeamTexture(): THREE.CanvasTexture {
-  if (beamTexture === undefined) {
-    beamTexture = canvasTexture(paintBeam(), {
+export function getProjectionTexture(): THREE.CanvasTexture {
+  if (projectionTexture === undefined) {
+    projectionTexture = canvasTexture(paintProjection(), {
       anisotropy: TEXTURE_ANISOTROPY,
       wrapS: THREE.ClampToEdgeWrapping,
       wrapT: THREE.ClampToEdgeWrapping,
     });
   }
-  return beamTexture;
+  return projectionTexture;
 }

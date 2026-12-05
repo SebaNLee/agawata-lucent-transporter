@@ -14,11 +14,8 @@ export interface DashboardAnimator {
 
 export function createDashboardAnimator(root: THREE.Object3D, targets: DashboardTargets = {}): DashboardAnimator {
   const map = root.getObjectByName("hologramMap");
-  const beam = root.getObjectByName("hologramBeam");
   const projector = root.getObjectByName("hologramProjector");
 
-  const beamMaterial =
-    beam instanceof THREE.Mesh && beam.material instanceof THREE.MeshBasicMaterial ? beam.material : null;
   const projectorMaterial =
     projector instanceof THREE.Mesh && projector.material instanceof THREE.MeshBasicMaterial
       ? projector.material
@@ -52,7 +49,6 @@ export function createDashboardAnimator(root: THREE.Object3D, targets: Dashboard
     },
   ];
 
-  const beamOpacity = beamMaterial?.opacity ?? 0;
   const projectorOpacity = projectorMaterial?.opacity ?? 0;
   const horizontalScale = HOLOGRAM.radius * HOLOGRAM.markerScale;
   const verticalLimitUp = HOLOGRAM.radius * 0.9;
@@ -71,8 +67,6 @@ export function createDashboardAnimator(root: THREE.Object3D, targets: Dashboard
         map.getWorldQuaternion(inverseMapRotation).invert();
       }
 
-      // El holograma cuelga del cockpit, así que hereda el movimiento de la nave.
-      // Los marcadores se recalculan con la posición/orientación actual de la nave.
       root.getWorldPosition(shipPosition);
 
       for (const { marker, stem, base, target, center } of markerSpecs) {
@@ -93,7 +87,6 @@ export function createDashboardAnimator(root: THREE.Object3D, targets: Dashboard
         }
 
         if (center === true) {
-          // La nave está dentro del hangar: ambos coinciden en el centro y altura 0.
           marker.position.set(0, 0, 0);
           marker.visible = true;
 
@@ -122,7 +115,6 @@ export function createDashboardAnimator(root: THREE.Object3D, targets: Dashboard
           continue;
         }
 
-        // La altura sale de la posición real del objeto, no de la dirección normalizada.
         direction.applyQuaternion(inverseMapRotation);
 
         const horizontalLength = Math.hypot(direction.x, direction.z);
@@ -147,10 +139,6 @@ export function createDashboardAnimator(root: THREE.Object3D, targets: Dashboard
             base.position.set(x, 0.002, z);
           }
         }
-      }
-
-      if (beamMaterial !== null) {
-        beamMaterial.opacity = beamOpacity * (0.82 + 0.18 * Math.sin(elapsed * 2.6));
       }
 
       if (projectorMaterial !== null) {

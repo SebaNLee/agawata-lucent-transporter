@@ -9,20 +9,13 @@ export const DASH = {
 } as const;
 
 export const HOLOGRAM = {
-  // El plano XZ del mapa queda a esta altura sobre el tablero.
-  centerY: 0.23,
+  centerY: 0.17,
   centerZ: 0.01,
   radius: 0.09,
-  cylinderHeight: 0.075,
+  cylinderHeight: 0.05,
   markerScale: 0.68,
-  // Escala de altura real: la componente Y del objeto en el exterior se convierte a unidades del mapa.
-  // Se elige para que el sol entre dentro del domo con su altura real.
   heightScale: 0.00012,
   stemMin: 0.002,
-  beamBottom: DASH.height / 2 + 0.012,
-  beamTop: 0.155,
-  beamBottomRadius: 0.012,
-  beamTopRadius: 0.074,
 } as const;
 
 export const MARKER_SIZE: Readonly<Record<HologramMarkerKind, number>> = {
@@ -40,6 +33,18 @@ export const DASHBOARD_LINES = {
   rows: [-0.04, 0, 0.04, 0.08],
 } as const;
 
+export const PROJECTOR = {
+  topRadius: 0.006,
+  bottomRadius: 0.008,
+  height: 0.004,
+} as const;
+
+export const VIEW_CONE = {
+  fovDegrees: 72,
+  aspect: 16 / 9,
+  startFactor: 0.12,
+} as const;
+
 export const SCREEN = {
   width: 1024,
   height: 256,
@@ -50,12 +55,7 @@ export const DOME_TEXTURE = {
   height: 512,
 } as const;
 
-export const CYLINDER_TEXTURE = {
-  width: 1024,
-  height: 256,
-} as const;
-
-export const BEAM_TEXTURE = {
+export const PROJECTION_TEXTURE = {
   width: 32,
   height: 128,
 } as const;

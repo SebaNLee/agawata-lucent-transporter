@@ -1,8 +1,9 @@
 import * as THREE from "three";
 
 import {
-  createHologramBeamMaterial,
+  createHologramLineMaterial,
   createHologramMarkerMaterial,
+  createHologramProjectionMaterial,
   createHologramProjectorMaterial,
   createHologramRingMaterial,
   createHologramScreenMaterial,
@@ -13,8 +14,8 @@ import {
 import { emissivePanelWhite } from "../../../materials/glow.js";
 import { DASHBOARD_MAP_COLORS } from "../../../materials/palette.js";
 import { hullBellyDark } from "../../../materials/surfaces.js";
-import { DASH, DASHBOARD_LINES, HOLOGRAM, MARKER_SIZE } from "./config.js";
-import { getBeamTexture, getCylinderTexture, getDashboardTexture, getDomeTexture } from "./textures.js";
+import { DASH, DASHBOARD_LINES, HOLOGRAM, MARKER_SIZE, PROJECTOR, VIEW_CONE } from "./config.js";
+import { getDashboardTexture, getDomeTexture, getProjectionTexture } from "./textures.js";
 
 function createMarker(kind: HologramMarkerKind, name: string): THREE.Mesh {
   const marker = new THREE.Mesh(new THREE.OctahedronGeometry(MARKER_SIZE[kind], 0), createHologramMarkerMaterial(kind));
@@ -54,6 +55,30 @@ function buildMapPlane(): THREE.Group {
   return plane;
 }
 
+function buildViewCone(): THREE.LineSegments {
+  const verticalHalf = THREE.MathUtils.degToRad(VIEW_CONE.fovDegrees / 2);
+  const horizontalHalf = Math.atan(Math.tan(verticalHalf) * VIEW_CONE.aspect);
+  const inner = HOLOGRAM.radius * VIEW_CONE.startFactor;
+  const outer = HOLOGRAM.radius;
+  const positions: number[] = [];
+
+  for (const side of [-1, 1] as const) {
+    const angle = horizontalHalf * side;
+    const dx = Math.sin(angle);
+    const dz = Math.cos(angle);
+    // Eje +Z del mapa = frente de la nave.
+    positions.push(dx * inner, 0.005, dz * inner, dx * outer, 0.005, dz * outer);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+
+  const lines = new THREE.LineSegments(geometry, createHologramLineMaterial());
+  lines.name = "hologramViewCone";
+  lines.renderOrder = 4;
+  return lines;
+}
+
 function buildStems(): THREE.Group {
   const stems = new THREE.Group();
   stems.name = "hologramStems";
@@ -84,30 +109,34 @@ function buildHologram(): THREE.Group {
   hologram.name = "hologram";
 
   const projectorMaterial = createHologramProjectorMaterial();
-  const projector = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.012, 20), projectorMaterial);
+  const projector = new THREE.Mesh(
+    new THREE.CylinderGeometry(PROJECTOR.topRadius, PROJECTOR.bottomRadius, PROJECTOR.height, 20, 1, true),
+    projectorMaterial,
+  );
   projector.name = "hologramProjector";
-  projector.position.set(0, DASH.height / 2 + 0.006, 0);
+  projector.position.set(0, DASH.height / 2 + PROJECTOR.height / 2, 0);
   projector.renderOrder = 1;
   hologram.add(projector);
 
-  const projectorRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.026, 0.0018, 6, 28).rotateX(Math.PI / 2),
+  const projectorCap = new THREE.Mesh(
+    new THREE.CircleGeometry(PROJECTOR.topRadius, 20).rotateX(-Math.PI / 2),
     projectorMaterial,
   );
-  projectorRing.name = "hologramProjectorRing";
-  projectorRing.position.set(0, DASH.height / 2 + 0.0125, 0);
-  projectorRing.renderOrder = 1;
-  hologram.add(projectorRing);
+  projectorCap.name = "hologramProjectorCap";
+  projectorCap.position.set(0, DASH.height / 2 + PROJECTOR.height, 0);
+  projectorCap.renderOrder = 1;
+  hologram.add(projectorCap);
 
-  const beamHeight = HOLOGRAM.beamTop - HOLOGRAM.beamBottom;
-  const beam = new THREE.Mesh(
-    new THREE.CylinderGeometry(HOLOGRAM.beamTopRadius, HOLOGRAM.beamBottomRadius, beamHeight, 28, 1, true),
-    createHologramBeamMaterial(getBeamTexture()),
+  const projectionBottom = DASH.height / 2 + PROJECTOR.height;
+  const projectionHeight = HOLOGRAM.centerY - projectionBottom;
+  const projection = new THREE.Mesh(
+    new THREE.CylinderGeometry(HOLOGRAM.radius, PROJECTOR.topRadius, projectionHeight, 32, 1, true),
+    createHologramProjectionMaterial(getProjectionTexture()),
   );
-  beam.name = "hologramBeam";
-  beam.position.set(0, HOLOGRAM.beamBottom + beamHeight / 2, 0);
-  beam.renderOrder = 2;
-  hologram.add(beam);
+  projection.name = "hologramProjectionCone";
+  projection.position.set(0, projectionBottom + projectionHeight / 2, 0);
+  projection.renderOrder = 2;
+  hologram.add(projection);
 
   const map = new THREE.Group();
   map.name = "hologramMap";
@@ -122,16 +151,8 @@ function buildHologram(): THREE.Group {
   dome.renderOrder = 3;
   map.add(dome);
 
-  const skirt = new THREE.Mesh(
-    new THREE.CylinderGeometry(HOLOGRAM.radius, HOLOGRAM.radius * 0.82, HOLOGRAM.cylinderHeight, 64, 1, true),
-    createHologramShellMaterial(getCylinderTexture(), 0.5),
-  );
-  skirt.name = "hologramSkirt";
-  skirt.position.y = -HOLOGRAM.cylinderHeight / 2;
-  skirt.renderOrder = 3;
-  map.add(skirt);
-
   map.add(buildMapPlane());
+  map.add(buildViewCone());
 
   const markers = new THREE.Group();
   markers.name = "hologramMarkers";
@@ -165,7 +186,6 @@ export function buildDashboard(): THREE.Group {
   block.name = "dashboardBlock";
   dashboard.add(block);
 
-  // Rallitas emisivas: 4 por lado, simétricas y del mismo largo.
   const EMBEDED_Y = DASH.height / 2 + 0.005;
   for (const side of [-1, 1] as const) {
     for (let i = 0; i < DASHBOARD_LINES.rows.length; i += 1) {

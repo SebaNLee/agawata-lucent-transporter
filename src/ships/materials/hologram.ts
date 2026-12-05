@@ -38,11 +38,11 @@ export function createHologramShellMaterial(map: THREE.Texture, opacity: number)
   });
 }
 
-export function createHologramBeamMaterial(map: THREE.Texture): THREE.MeshBasicMaterial {
+export function createHologramProjectionMaterial(map: THREE.Texture): THREE.MeshBasicMaterial {
   return createHologramBasicMaterial({
     map,
     color: DASHBOARD_MAP_COLORS.amber,
-    opacity: 0.24,
+    opacity: 0.18,
   });
 }
 
@@ -58,6 +58,17 @@ export function createHologramRingMaterial(
   color: number = DASHBOARD_MAP_COLORS.amber,
 ): THREE.MeshBasicMaterial {
   return createHologramBasicMaterial({ color, opacity });
+}
+
+export function createHologramLineMaterial(opacity = 0.7): THREE.LineBasicMaterial {
+  return new THREE.LineBasicMaterial({
+    color: DASHBOARD_MAP_COLORS.amberBright,
+    transparent: true,
+    opacity,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
 }
 
 export function createHologramStemMaterial(): THREE.MeshBasicMaterial {
