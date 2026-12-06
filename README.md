@@ -1,8 +1,6 @@
 # Agawata's Lucent Transporter (NMS) - Three.js
 
-<!-- TODO short repo description and brief of features -->
-
-<!-- TODO foto / gif features-->
+<img src="images/curr-front.png" width="49%"> <img src="images/curr-back.png" width="49%">
 
 ## Lore
 
@@ -11,6 +9,8 @@ Back in 2018, I used to play this game called No Man's Sky (kudos to them that s
 It was a nightmare to farm this flying junk, I remember coming back from school just to spend my quite restricted daily gaming time just resetting the spawn for quite a few days straight; good old times. The ship was called Agawata's Lucent Transporter (most certainly a procedurally generated name), took quite some time to find this online (only a few Reddit posts mentioning it and the exact video on my YouTube history). I also recovered my PS4 clips, quite nostalgic I would say.
 
 This project itself is not a 1:1 replica of the original ship, rather a honest attempt to both learn Three.js and bring back to life this old ship.
+
+As features, it has some extra wings and weaponries required by the school project (default values would represent this take on original ship). It also a crane that builds the ship and a simple flying sim.
 
 ## Devs
 
