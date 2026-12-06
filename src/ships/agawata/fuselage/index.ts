@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { ensureObjectUVs } from "../../geometry/uv.js";
 import { buildBelly } from "./belly.js";
 import { buildCockpit } from "./cockpit.js";
 import { buildFuselage } from "./hull.js";
@@ -16,5 +17,6 @@ export function buildFuselageAssembly(): THREE.Group {
   g.add(buildTail());
   g.add(buildLandingGear());
   g.add(buildMiniThrusters());
+  ensureObjectUVs(g);
   return g;
 }

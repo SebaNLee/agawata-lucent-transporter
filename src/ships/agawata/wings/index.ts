@@ -2,6 +2,8 @@ import * as THREE from "three";
 
 import type { MountFrame, Side } from "../../core/types.js";
 import type { WingParams } from "../../core/params.js";
+import { ensureObjectUVs } from "../../geometry/uv.js";
+import { buildWingDecals } from "../../materials/decals.js";
 import { wingAlpha } from "./wingAlpha.js";
 import { wingBeta } from "./wingBeta.js";
 import { wingCharlie } from "./wingCharlie.js";
@@ -35,11 +37,13 @@ export function buildWing(id: WingId, params: WingParams): THREE.Group {
   geometry.name = "wingGeometry";
 
   geometry.add(WING_VARIANTS[id].build(params));
+  geometry.add(buildWingDecals(geometry));
 
   const hardpoints = new THREE.Group();
   hardpoints.name = WING_HARDPOINT_NODE;
   geometry.add(hardpoints);
 
+  ensureObjectUVs(geometry);
   return geometry;
 }
 

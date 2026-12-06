@@ -14,6 +14,7 @@ import { disposeObject } from "../ships/geometry/dispose.js";
 import { mountGeometry } from "../ships/geometry/frames.js";
 import { getEdgeView, type EdgeView } from "../ships/materials/edgeView.js";
 import { getTechnicalView, type TechnicalView } from "../ships/materials/technicalView.js";
+import { getShipReflectionMap } from "../ships/materials/textures.js";
 import { getWireframeView, type WireframeView } from "../ships/materials/wireframeView.js";
 import { createComponentsPanel, type ComponentsPanelState, type ViewerFamilyId } from "../ui/componentsPanel.js";
 import "../ui/styles.css";
@@ -101,6 +102,8 @@ const FAMILIES: readonly FamilyDefinition[] = [
 const renderer = createRenderer(document.getElementById("app") ?? document.body);
 const scene = createScene();
 addSceneLights(scene);
+scene.environment = getShipReflectionMap();
+scene.environmentIntensity = 0.7;
 
 const grid = new THREE.GridHelper(24, 24, 0x3a4654, 0x222a33);
 grid.position.y = -0.01;

@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { MountFrame, PartVariant, Side } from "../../core/types.js";
 import type { EngineParams } from "../../core/params.js";
+import { ensureObjectUVs } from "../../geometry/uv.js";
 import { engineAlpha } from "./engineAlpha.js";
 import { engineBeta } from "./engineBeta.js";
 import { ENGINE_CENTER_X, ENGINE_MOUNT_Y, ENGINE_MOUNT_Z, ENGINE_TILT_RAD, ENGINE_TURBINE_RADIUS } from "./config.js";
@@ -20,7 +21,9 @@ export type EngineVariant<P> = PartVariant<P>;
 export type { EngineParams } from "../../core/params.js";
 
 export function buildEngine(id: EngineId, params: EngineParams): THREE.Object3D {
-  return ENGINE_VARIANTS[id].build(params);
+  const object = ENGINE_VARIANTS[id].build(params);
+  ensureObjectUVs(object);
+  return object;
 }
 
 export const ENGINE_ORIGIN = new THREE.Vector3(ENGINE_CENTER_X, ENGINE_MOUNT_Y, ENGINE_MOUNT_Z);
