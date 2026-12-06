@@ -2,6 +2,7 @@ import type * as THREE from "three";
 
 import type { PartVariant } from "../../core/types.js";
 import type { WeaponParams } from "../../core/params.js";
+import { mergeStaticMeshes } from "../../geometry/merge.js";
 import { ensureObjectUVs } from "../../geometry/uv.js";
 import { weaponAlpha } from "./weaponAlpha.js";
 import { weaponBeta } from "./weaponBeta.js";
@@ -22,5 +23,6 @@ export type { WeaponParams } from "../../core/params.js";
 export function buildWeapon(id: WeaponId, params: WeaponParams): THREE.Object3D {
   const object = WEAPON_VARIANTS[id].build(params);
   ensureObjectUVs(object);
+  mergeStaticMeshes(object);
   return object;
 }

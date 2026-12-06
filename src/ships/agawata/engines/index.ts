@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { MountFrame, PartVariant, Side } from "../../core/types.js";
 import type { EngineParams } from "../../core/params.js";
+import { mergeStaticMeshes } from "../../geometry/merge.js";
 import { ensureObjectUVs } from "../../geometry/uv.js";
 import { engineAlpha } from "./engineAlpha.js";
 import { engineBeta } from "./engineBeta.js";
@@ -23,6 +24,7 @@ export type { EngineParams } from "../../core/params.js";
 export function buildEngine(id: EngineId, params: EngineParams): THREE.Object3D {
   const object = ENGINE_VARIANTS[id].build(params);
   ensureObjectUVs(object);
+  mergeStaticMeshes(object);
   return object;
 }
 

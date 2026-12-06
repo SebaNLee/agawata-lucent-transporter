@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { chamferGeometry } from "../hangar/geometry/chamfer.js";
 import { HANGAR_COLORS } from "../hangar/materials/palette.js";
+import { mergeStaticMeshes } from "../ships/geometry/merge.js";
 
 export const SPAWN_PAD = {
   width: 6,
@@ -128,6 +129,8 @@ export function createSpawnPad(): SpawnPad {
   underglow.name = "spawnPadUnderglow";
   underglow.position.y = SPAWN_PAD.top + 0.004;
   root.add(underglow);
+
+  mergeStaticMeshes(root);
 
   let elapsed = 0;
 

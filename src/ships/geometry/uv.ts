@@ -24,7 +24,7 @@ function isUnitRangeUV(geometry: THREE.BufferGeometry): boolean {
 /**
  * Adds planar UV coordinates for geometries that to no have these (example: ConvexGeometry)
  */
-function ensurePlanarUVs(geometry: THREE.BufferGeometry): void {
+export function ensurePlanarUVs(geometry: THREE.BufferGeometry): void {
   if (isUnitRangeUV(geometry)) {
     return;
   }

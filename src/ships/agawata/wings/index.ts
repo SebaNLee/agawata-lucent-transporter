@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { MountFrame, Side } from "../../core/types.js";
 import type { WingParams } from "../../core/params.js";
+import { mergeStaticMeshes } from "../../geometry/merge.js";
 import { ensureObjectUVs } from "../../geometry/uv.js";
 import { buildWingDecals } from "../../materials/decals.js";
 import { wingAlpha } from "./wingAlpha.js";
@@ -44,6 +45,7 @@ export function buildWing(id: WingId, params: WingParams): THREE.Group {
   geometry.add(hardpoints);
 
   ensureObjectUVs(geometry);
+  mergeStaticMeshes(geometry);
   return geometry;
 }
 

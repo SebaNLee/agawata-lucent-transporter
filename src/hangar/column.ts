@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { chamferGeometry } from "./geometry/chamfer.js";
 import { HANGAR_COLORS } from "./materials/palette.js";
+import { mergeStaticMeshes } from "../ships/geometry/merge.js";
 import type { HangarSurfaceBatch, HangarSurfaceOptions } from "./surfaceBatch.js";
 
 export const COLUMN = {
@@ -162,6 +163,8 @@ export function buildColumnHazardDecals(wallX: number, texture: THREE.Texture): 
       group.add(decal);
     }
   }
+
+  mergeStaticMeshes(group);
 
   return group;
 }
