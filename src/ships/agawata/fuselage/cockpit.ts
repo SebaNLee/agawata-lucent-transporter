@@ -201,8 +201,8 @@ export function buildCockpit(): THREE.Group {
   ];
   const platesR = new THREE.Group();
   platesR.name = "visorPlatesR";
-  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_TOP, 0.3, 0), hullWhiteSecondary));
-  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_MID, 0.15, 0.01), hullWhitePrimary));
+  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_TOP, 0.3, 0.005), hullWhiteSecondary));
+  platesR.add(new THREE.Mesh(plateGeo(SIDE_PLATE_MID, 0.15, 0.015), hullWhitePrimary));
   g.add(platesR);
   g.add(mirrorCloneX(platesR, "visorPlatesL"));
 

@@ -24,6 +24,43 @@ interface Bucket {
 
 const KEPT_ATTRIBUTES = new Set(["position", "normal", "uv"]);
 
+/**
+ * Reverses the triangle winding of a geometry, keeping every vertex attribute aligned.
+ * Needed after baking a mirror transform into a geometry: the renderer compensates
+ * negative-determinant object matrices, but that information is lost once merged.
+ */
+function flipWinding(geometry: THREE.BufferGeometry): void {
+  const index = geometry.index;
+
+  if (index !== null) {
+    for (let i = 0; i < index.count; i += 3) {
+      const second = index.getX(i + 1);
+      index.setX(i + 1, index.getX(i + 2));
+      index.setX(i + 2, second);
+    }
+
+    index.needsUpdate = true;
+    return;
+  }
+
+  for (const attribute of Object.values(geometry.attributes)) {
+    const array = attribute.array;
+    const { itemSize } = attribute;
+
+    for (let i = 0; i < attribute.count; i += 3) {
+      for (let component = 0; component < itemSize; component += 1) {
+        const second = (i + 1) * itemSize + component;
+        const third = (i + 2) * itemSize + component;
+        const value = array[second];
+        array[second] = array[third];
+        array[third] = value;
+      }
+    }
+
+    attribute.needsUpdate = true;
+  }
+}
+
 function prepareGeometry(geometry: THREE.BufferGeometry): boolean {
   if (geometry.getAttribute("position") === undefined) {
     return false;
@@ -119,7 +156,12 @@ export function mergeStaticMeshes(
     }
 
     const geometry = mesh.geometry.clone();
-    geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverseRoot, mesh.matrixWorld));
+    const matrix = new THREE.Matrix4().multiplyMatrices(inverseRoot, mesh.matrixWorld);
+    geometry.applyMatrix4(matrix);
+
+    if (matrix.determinant() < 0) {
+      flipWinding(geometry);
+    }
 
     if (!prepareGeometry(geometry)) {
       geometry.dispose();

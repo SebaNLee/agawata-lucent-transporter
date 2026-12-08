@@ -36,15 +36,16 @@ export function addSceneLights(scene: THREE.Scene): void {
   const portal = new THREE.DirectionalLight(SCENE_LIGHTING.portalDirectional, 0.8);
   portal.position.set(-9.4, 12, 36);
   portal.castShadow = true;
-  portal.shadow.mapSize.set(2048, 2048);
-  portal.shadow.camera.left = -26;
-  portal.shadow.camera.right = 26;
-  portal.shadow.camera.top = 26;
-  portal.shadow.camera.bottom = -26;
+  portal.shadow.mapSize.set(4096, 4096);
+  portal.shadow.camera.left = -20;
+  portal.shadow.camera.right = 20;
+  portal.shadow.camera.top = 20;
+  portal.shadow.camera.bottom = -20;
   portal.shadow.camera.near = 1;
   portal.shadow.camera.far = 80;
-  portal.shadow.bias = -0.0005;
-  portal.shadow.normalBias = 0.03;
+  portal.shadow.bias = -0.0002;
+  portal.shadow.normalBias = 0.012;
+  portal.shadow.radius = 2;
   portal.shadow.camera.updateProjectionMatrix();
   scene.add(portal);
 
