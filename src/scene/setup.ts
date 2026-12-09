@@ -31,9 +31,9 @@ export function createScene(): THREE.Scene {
 }
 
 export function addSceneLights(scene: THREE.Scene): void {
-  scene.add(new THREE.AmbientLight(SCENE_LIGHTING.ambient, 0.45));
+  scene.add(new THREE.AmbientLight(SCENE_LIGHTING.ambient, 0.65));
 
-  const portal = new THREE.DirectionalLight(SCENE_LIGHTING.portalDirectional, 0.8);
+  const portal = new THREE.DirectionalLight(SCENE_LIGHTING.portalDirectional, 0.6);
   portal.position.set(-9.4, 12, 36);
   portal.castShadow = true;
   portal.shadow.mapSize.set(4096, 4096);
