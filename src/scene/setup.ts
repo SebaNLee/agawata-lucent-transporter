@@ -37,10 +37,10 @@ export function addSceneLights(scene: THREE.Scene): void {
   portal.position.set(-9.4, 12, 36);
   portal.castShadow = true;
   portal.shadow.mapSize.set(4096, 4096);
-  portal.shadow.camera.left = -20;
-  portal.shadow.camera.right = 20;
-  portal.shadow.camera.top = 20;
-  portal.shadow.camera.bottom = -20;
+  portal.shadow.camera.left = -24;
+  portal.shadow.camera.right = 24;
+  portal.shadow.camera.top = 24;
+  portal.shadow.camera.bottom = -24;
   portal.shadow.camera.near = 1;
   portal.shadow.camera.far = 80;
   portal.shadow.bias = -0.0002;

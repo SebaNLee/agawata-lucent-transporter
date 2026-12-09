@@ -31,6 +31,7 @@ import {
 } from "../ships/agawata/ship.js";
 import { createShipConfigStore } from "../ships/config.js";
 import type { EngineParams, WeaponParams, WingParams } from "../ships/core/params.js";
+import * as shipSurfaces from "../ships/materials/surfaces.js";
 import { addFrameCorners } from "../ui/dom.js";
 import { createShipPanel, type CameraOption, type ShipPanelState } from "../ui/shipPanel.js";
 import "../ui/styles.css";
@@ -117,6 +118,13 @@ const environment = captureHangarEnvironment(renderer, scene, {
 
 scene.environment = environment;
 scene.environmentIntensity = 0.25;
+
+for (const material of Object.values(shipSurfaces)) {
+  if (material instanceof THREE.MeshStandardMaterial) {
+    material.envMap = environment;
+    material.needsUpdate = true;
+  }
+}
 
 if (!(floor instanceof THREE.Mesh) || !(floor.material instanceof THREE.MeshStandardMaterial)) {
   throw new Error("Invalid hangarFloor material");
